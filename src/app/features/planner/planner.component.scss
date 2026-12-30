@@ -77,7 +77,7 @@
   text-align: center;
 }
 
-.ov-history {
+.ov-longterm {
   flex: 1 1 auto;
   min-height: 0;
   box-sizing: border-box;
@@ -85,55 +85,158 @@
   padding: var(--s3);
 }
 
-.ov-history-intro {
-  margin: 0 0 var(--s3);
+.ov-longterm-intro {
+  max-width: 760px;
+  margin: 0 auto var(--s3);
   color: var(--text-color-muted);
   font-size: var(--font-size-sm);
   line-height: 1.5;
 }
 
-.ov-history-group {
+.ov-plan-add {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s);
   max-width: 760px;
-  margin-bottom: var(--s3);
+  margin: 0 auto var(--s3);
 }
 
-.ov-history-day {
+.ov-plan-add-title {
   display: flex;
   align-items: center;
   gap: var(--s);
-  margin: 0 0 var(--s-half);
-  color: var(--text-color-less-intense);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-  line-height: var(--line-height-snug);
 }
 
-.ov-history-item {
-  display: flex;
-  align-items: center;
-  gap: var(--s2);
+.ov-plan-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 44px;
   box-sizing: border-box;
-  width: 100%;
-  min-height: 54px;
-  padding: var(--s2) var(--s3);
-  border: 1px solid color-mix(in srgb, var(--separator) 70%, transparent);
+  padding: 0 var(--s3);
+  border: 1px solid color-mix(in srgb, var(--separator) 75%, transparent);
   border-radius: var(--radius-md);
   background: var(--surface-1);
   color: var(--text-color);
   font: inherit;
-  text-align: left;
-  cursor: pointer;
+  font-size: var(--font-size-md);
+
+  &::placeholder {
+    color: var(--text-color-muted);
+  }
+
+  &:focus-visible {
+    border-color: var(--c-primary);
+    outline: 2px solid color-mix(in srgb, var(--c-primary) 35%, transparent);
+    outline-offset: 0;
+  }
+}
+
+.ov-plan-submit {
+  flex: 0 0 auto;
+  min-width: 86px;
+  height: 44px;
+  padding: 0 var(--s3);
+}
+
+.ov-plan-date-fields {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s);
+}
+
+.ov-plan-date-field {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-half);
+  color: var(--text-color-less-intense);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+
+  input {
+    width: 150px;
+    height: 38px;
+    box-sizing: border-box;
+    padding: 0 var(--s2);
+    border: 1px solid color-mix(in srgb, var(--separator) 75%, transparent);
+    border-radius: var(--radius-sm);
+    background: var(--surface-1);
+    color: var(--text-color);
+    font: inherit;
+    font-size: var(--font-size-sm);
+
+    &:focus-visible {
+      border-color: var(--c-primary);
+      outline: 2px solid color-mix(in srgb, var(--c-primary) 35%, transparent);
+      outline-offset: 0;
+    }
+  }
+}
+
+.ov-plan-date-dash {
+  color: var(--text-color-muted);
+  font-size: var(--font-size-sm);
+}
+
+.ov-plan-error {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+  line-height: 1.4;
+}
+
+.ov-plan-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s);
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.ov-plan-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s);
+  box-sizing: border-box;
+  min-height: 108px;
+  padding: var(--s3) var(--s2) var(--s3) var(--s);
+  border: 1px solid color-mix(in srgb, var(--separator) 70%, transparent);
+  border-radius: var(--radius-lg);
+  background: var(--surface-1);
+  color: var(--text-color);
   transition:
     background-color var(--transition-duration-xs) var(--ani-standard-timing),
     border-color var(--transition-duration-xs) var(--ani-standard-timing);
 
-  & + & {
-    margin-top: var(--s-half);
-  }
-
   &:hover {
-    border-color: color-mix(in srgb, var(--c-primary) 35%, var(--separator));
-    background: color-mix(in srgb, var(--c-primary) 7%, var(--surface-1));
+    border-color: color-mix(in srgb, var(--c-primary) 32%, var(--separator));
+    background: color-mix(in srgb, var(--c-primary) 5%, var(--surface-1));
+  }
+}
+
+.ov-plan-check,
+.ov-plan-delete {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-top: var(--s-quarter);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-duration-xs) var(--ani-standard-timing),
+    color var(--transition-duration-xs) var(--ani-standard-timing),
+    opacity var(--transition-duration-xs) var(--ani-standard-timing);
+
+  mat-icon {
+    width: 22px;
+    height: 22px;
+    font-size: 22px;
   }
 
   &:focus-visible {
@@ -142,56 +245,160 @@
   }
 }
 
-.ov-history-check {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--color-success) 14%, transparent);
-  color: var(--color-success);
+.ov-plan-check {
+  color: var(--c-primary);
 
-  mat-icon {
-    width: 19px;
-    height: 19px;
-    font-size: 19px;
+  &:hover {
+    background: color-mix(in srgb, var(--c-primary) 12%, transparent);
   }
 }
 
-.ov-history-content {
+.ov-plan-item.is-done .ov-plan-check {
+  color: var(--color-success);
+}
+
+.ov-plan-delete {
+  color: var(--text-color-muted);
+  opacity: 0.6;
+
+  &:hover {
+    background: color-mix(in srgb, var(--color-danger) 12%, transparent);
+    color: var(--color-danger);
+    opacity: 1;
+  }
+}
+
+.ov-plan-item:hover .ov-plan-delete,
+.ov-plan-delete:focus-visible {
+  opacity: 1;
+}
+
+.ov-plan-body {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--s2);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--c-primary);
+    outline-offset: 3px;
+  }
+}
+
+.ov-plan-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s2);
   min-width: 0;
 }
 
-.ov-history-title {
+.ov-plan-title {
+  flex: 1 1 auto;
+  min-width: 0;
   overflow-wrap: anywhere;
-  font-size: var(--font-size-md);
-  font-weight: var(--font-weight-medium);
-  line-height: var(--line-height-snug);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.4;
 }
 
-.ov-history-meta {
+.ov-plan-item.is-done .ov-plan-title {
+  color: var(--text-color-muted);
+  text-decoration: line-through;
+}
+
+.ov-plan-status {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+  white-space: nowrap;
+
+  &.is-upcoming {
+    background: color-mix(in srgb, var(--c-primary) 12%, transparent);
+    color: var(--c-primary);
+  }
+
+  &.is-active {
+    background: color-mix(in srgb, var(--color-success) 14%, transparent);
+    color: var(--color-success);
+  }
+
+  &.is-ended {
+    background: color-mix(in srgb, var(--text-color-muted) 12%, transparent);
+    color: var(--text-color-muted);
+  }
+
+  &.is-done {
+    background: color-mix(in srgb, var(--color-success) 12%, transparent);
+    color: var(--color-success);
+  }
+}
+
+.ov-plan-dates {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-half);
+  color: var(--text-color-less-intense);
+  font-size: var(--font-size-sm);
+  line-height: 1.45;
+
+  mat-icon {
+    width: 17px;
+    height: 17px;
+    font-size: 17px;
+    color: var(--c-primary);
+  }
+}
+
+.ov-plan-date-label {
   color: var(--text-color-muted);
   font-size: var(--font-size-xs);
-  line-height: var(--line-height-snug);
 }
 
-.ov-history-chevron {
-  flex: 0 0 auto;
+.ov-plan-date-value {
+  color: var(--text-color-less-intense);
+  font-weight: var(--font-weight-medium);
+}
+
+.ov-plan-item.is-done .ov-plan-date-value {
   color: var(--text-color-muted);
 }
 
-.ov-history-empty {
+.ov-plan-notes {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--text-color-muted);
+  font-size: var(--font-size-sm);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.ov-plan-empty {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: var(--s2);
+  max-width: 760px;
+  margin: 0 auto;
   padding: var(--s6) var(--s3);
   color: var(--text-color-muted);
   text-align: center;
@@ -219,23 +426,110 @@
     font-size: 15px;
   }
 
-  .ov-history {
+  .ov-longterm {
     padding: var(--s2);
   }
 
-  .ov-history-intro {
+  .ov-longterm-intro {
     margin-bottom: var(--s2);
   }
 
-  .ov-history-item {
-    gap: var(--s);
-    min-height: 52px;
-    padding: var(--s2);
+  .ov-plan-add {
+    gap: var(--s-half);
+    margin-bottom: var(--s2);
+  }
+
+  .ov-plan-add-title {
+    gap: var(--s-half);
+  }
+
+  .ov-plan-input {
+    height: 42px;
+    padding: 0 var(--s2);
+    font-size: 14px;
+  }
+
+  .ov-plan-submit {
+    min-width: 76px;
+    height: 42px;
+    padding: 0 var(--s2);
+  }
+
+  .ov-plan-date-fields {
+    flex-wrap: nowrap;
+    gap: var(--s-half);
+  }
+
+  .ov-plan-date-field {
+    flex: 1 1 0;
+    gap: 4px;
+    min-width: 0;
+    font-size: var(--font-size-xs);
+
+    input {
+      flex: 1 1 auto;
+      width: 100%;
+      min-width: 0;
+      height: 36px;
+      padding: 0 6px;
+      font-size: var(--font-size-xs);
+    }
+  }
+
+  .ov-plan-date-dash {
+    display: none;
+  }
+
+  .ov-plan-item {
+    gap: var(--s-half);
+    min-height: 118px;
+    padding: var(--s2) var(--s-quarter) var(--s2) var(--s-half);
+  }
+
+  .ov-plan-check,
+  .ov-plan-delete {
+    width: 34px;
+    height: 34px;
+  }
+
+  .ov-plan-body {
+    gap: var(--s-half);
+  }
+
+  .ov-plan-title {
+    font-size: 15px;
+  }
+
+  .ov-plan-status {
+    height: 20px;
+    padding: 0 6px;
+    font-size: 10px;
+  }
+
+  .ov-plan-dates {
+    gap: 4px;
+    font-size: var(--font-size-xs);
+
+    mat-icon {
+      width: 16px;
+      height: 16px;
+      font-size: 16px;
+    }
+  }
+
+  .ov-plan-date-label {
+    display: none;
+  }
+
+  .ov-plan-notes {
+    font-size: var(--font-size-xs);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ov-history-item {
+  .ov-plan-item,
+  .ov-plan-check,
+  .ov-plan-delete {
     transition: none;
   }
 }

@@ -1,5 +1,4 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MatDialog } from '@angular/material/dialog';
 import { PlannerComponent } from './planner.component';
 import { PlannerService } from './planner.service';
 import { MockStore, provideMockStore } from '@ngrx/store/testing';
@@ -11,9 +10,13 @@ import { signal } from '@angular/core';
 import { PlannerDay } from './planner.model';
 import { GlobalTrackingIntervalService } from '../../core/global-tracking-interval/global-tracking-interval.service';
 import { PlannerActions } from './store/planner.actions';
-import { TaskArchiveOrchestratorService } from '../tasks/task-archive-orchestrator.service';
 import { selectAllTasks } from '../tasks/store/task.selectors';
 import { Task } from '../tasks/task.model';
+import { TaskService } from '../tasks/task.service';
+import { selectAllProjects } from '../project/store/project.selectors';
+import { addProject } from '../project/store/project.actions';
+import { TaskSharedActions } from '../../root-store/meta/task-shared.actions';
+import { WorkContextType } from '../work-context/work-context.model';
 
 describe('PlannerComponent', () => {
   let fixture: ComponentFixture<PlannerComponent>;
@@ -23,8 +26,7 @@ describe('PlannerComponent', () => {
   let mockLayoutService: { isXs: ReturnType<typeof signal<boolean>> };
   let days$: BehaviorSubject<PlannerDay[]>;
   let todayDateStr$: BehaviorSubject<string>;
-  let mockTaskArchive: jasmine.SpyObj<TaskArchiveOrchestratorService>;
-  let mockMatDialog: jasmine.SpyObj<MatDialog>;
+  let mockTaskService: jasmine.SpyObj<TaskService>;
 
   const makePlannerDay = (dayDate: string, taskCount: number): PlannerDay => ({
     dayDate,
@@ -58,11 +60,20 @@ describe('PlannerComponent', () => {
     mockLayoutService = {
       isXs: signal(false),
     };
-    mockTaskArchive = jasmine.createSpyObj('TaskArchiveOrchestratorService', [
-      'getArchivedTasks',
+    mockTaskService = jasmine.createSpyObj('TaskService', [
+      'createNewTaskWithDefaults',
+      'setDone',
+      'setUnDone',
+      'setSelectedId',
+      'remove',
     ]);
-    mockTaskArchive.getArchivedTasks.and.resolveTo([]);
-    mockMatDialog = jasmine.createSpyObj('MatDialog', ['open']);
+    mockTaskService.createNewTaskWithDefaults.and.returnValue({
+      id: 'new-plan-task',
+      title: '学习英语',
+      projectId: 'LONG_TERM_PLAN_PROJECT',
+      isDone: false,
+      created: 100,
+    } as Task);
 
     await TestBed.configureTestingModule({
       imports: [PlannerComponent],
@@ -71,8 +82,7 @@ describe('PlannerComponent', () => {
         { provide: DateService, useValue: mockDateService },
         { provide: LayoutService, useValue: mockLayoutService },
         { provide: GlobalTrackingIntervalService, useValue: { todayDateStr$ } },
-        { provide: TaskArchiveOrchestratorService, useValue: mockTaskArchive },
-        { provide: MatDialog, useValue: mockMatDialog },
+        { provide: TaskService, useValue: mockTaskService },
         provideMockStore({
           selectors: [
             {
@@ -82,6 +92,10 @@ describe('PlannerComponent', () => {
             {
               selector: selectAllTasks,
               value: [] as Task[],
+            },
+            {
+              selector: selectAllProjects,
+              value: [],
             },
           ],
         }),
@@ -104,6 +118,10 @@ describe('PlannerComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('opens on the current arrangements tab by default', () => {
+    expect(component.activeTab()).toBe('now');
   });
 
   describe('planner cleanup dispatch', () => {
@@ -210,52 +228,146 @@ describe('PlannerComponent', () => {
     });
   });
 
-  describe('history', () => {
-    const makeDoneTask = (id: string, title: string, doneOn: number): Task =>
+  describe('long-term plan', () => {
+    const makePlan = (
+      id: string,
+      title: string,
+      created: number,
+      isDone = false,
+      projectId = 'LONG_TERM_PLAN_PROJECT',
+      extra: Partial<Task> = {},
+    ): Task =>
       ({
         id,
         title,
-        isDone: true,
-        doneOn,
-        timeSpent: 1800000,
+        created,
+        isDone,
+        projectId,
+        ...extra,
       }) as Task;
 
-    it('keeps completed active and archived tasks, newest first', async () => {
-      const activeDone = makeDoneTask('active-done', '今天完成', 1798620000000);
-      const archivedDone = makeDoneTask('archived-done', '历史完成', 1798530000000);
+    it('lists only plans from the dedicated project, open plans first', () => {
       TestBed.inject(MockStore).overrideSelector(selectAllTasks, [
-        activeDone,
-        {
-          id: 'active-open',
-          title: '未完成',
-          isDone: false,
-        } as Task,
+        makePlan('done', '已完成计划', 1, true),
+        makePlan('other', '普通任务', 2, false, 'INBOX_PROJECT'),
+        makePlan('open-later', '较新的计划', 20),
+        makePlan('open-earlier', '较早的计划', 10),
       ]);
       TestBed.inject(MockStore).refreshState();
-      mockTaskArchive.getArchivedTasks.and.resolveTo([archivedDone]);
       fixture.detectChanges();
-      await component.reloadHistory();
 
-      const groups = component.historyGroups();
-
-      expect(component.historyCount()).toBe(2);
-      expect(groups.length).toBe(2);
-      expect(groups[0].items[0].task.id).toBe('active-done');
-      expect(groups[1].items[0].task.id).toBe('archived-done');
-      expect(groups[0].items[0].meta).toContain('30 分钟');
+      expect(component.longTermCount()).toBe(3);
+      expect(component.longTermTasks().map((task) => task.id)).toEqual([
+        'open-earlier',
+        'open-later',
+        'done',
+      ]);
     });
 
-    it('groups tasks completed on the same day', () => {
-      const first = makeDoneTask('a', 'A', 1798620000000);
-      const second = makeDoneTask('b', 'B', 1798623600000);
-      TestBed.inject(MockStore).overrideSelector(selectAllTasks, [first, second]);
-      TestBed.inject(MockStore).refreshState();
-      fixture.detectChanges();
+    it('creates the hidden project and adds the plan there', () => {
+      component.planStartDate.set('2027-01-01');
+      component.planEndDate.set('2027-06-30');
+      component.addLongTermPlan(new Event('submit'), '学习英语');
 
-      const groups = component.historyGroups();
+      const calls = (TestBed.inject(MockStore).dispatch as jasmine.Spy).calls.allArgs();
+      const projectAction = calls.find(([action]) => action.type === addProject.type);
+      const taskAction = calls.find(
+        ([action]) => action.type === TaskSharedActions.addTask.type,
+      );
 
-      expect(groups.length).toBe(1);
-      expect(groups[0].items.map((item) => item.task.id)).toEqual(['b', 'a']);
+      expect(projectAction).toBeTruthy();
+      expect(projectAction?.[0].project.id).toBe('LONG_TERM_PLAN_PROJECT');
+      expect(projectAction?.[0].project.title).toBe('长期规划');
+      expect(projectAction?.[0].project.isHiddenFromMenu).toBeTrue();
+      expect(taskAction).toBeTruthy();
+      expect(taskAction?.[0].task.projectId).toBe('LONG_TERM_PLAN_PROJECT');
+      expect(taskAction?.[0].workContextId).toBe('LONG_TERM_PLAN_PROJECT');
+      expect(taskAction?.[0].workContextType).toBe(WorkContextType.PROJECT);
+      expect(mockTaskService.createNewTaskWithDefaults).toHaveBeenCalledWith(
+        jasmine.objectContaining({
+          title: '学习英语',
+          workContextId: 'LONG_TERM_PLAN_PROJECT',
+          additional: {
+            dueDay: '2027-01-01',
+            deadlineDay: '2027-06-30',
+          },
+        }),
+      );
+      expect(component.planDraft()).toBe('');
+      expect(component.planStartDate()).toBe('2026-02-16');
+      expect(component.planEndDate()).toBe('');
+    });
+
+    it('does not create anything for an empty title', () => {
+      component.planStartDate.set('2027-01-01');
+      component.planEndDate.set('2027-06-30');
+      component.addLongTermPlan(new Event('submit'), '   ');
+
+      expect(mockTaskService.createNewTaskWithDefaults).not.toHaveBeenCalled();
+    });
+
+    it('requires both dates and rejects an end date before the start', () => {
+      component.planEndDate.set('');
+      component.addLongTermPlan(new Event('submit'), '学习英语');
+      expect(component.planError()).toContain('请填写');
+      expect(mockTaskService.createNewTaskWithDefaults).not.toHaveBeenCalled();
+
+      component.planStartDate.set('2027-06-30');
+      component.planEndDate.set('2027-01-01');
+      component.addLongTermPlan(new Event('submit'), '学习英语');
+      expect(component.planError()).toBe('结束日期不能早于开始日期');
+      expect(mockTaskService.createNewTaskWithDefaults).not.toHaveBeenCalled();
+    });
+
+    it('shows a date range and derives the plan status', () => {
+      const active = makePlan(
+        'active',
+        '进行中计划',
+        1,
+        false,
+        'LONG_TERM_PLAN_PROJECT',
+        {
+          dueDay: '2026-01-01',
+          deadlineDay: '2026-03-31',
+        },
+      );
+      const upcoming = makePlan(
+        'upcoming',
+        '未开始计划',
+        2,
+        false,
+        'LONG_TERM_PLAN_PROJECT',
+        {
+          dueDay: '2026-03-01',
+          deadlineDay: '2026-06-30',
+        },
+      );
+      const ended = makePlan('ended', '已结束计划', 3, false, 'LONG_TERM_PLAN_PROJECT', {
+        dueDay: '2025-10-01',
+        deadlineDay: '2025-12-31',
+      });
+
+      expect(component.planDateRange(active)).toBe('2026年1月1日 – 2026年3月31日');
+      expect(component.planStatusKey(active)).toBe('active');
+      expect(component.planStatusLabel(active)).toBe('进行中');
+      expect(component.planStatusKey(upcoming)).toBe('upcoming');
+      expect(component.planStatusLabel(upcoming)).toBe('未开始');
+      expect(component.planStatusKey(ended)).toBe('ended');
+      expect(component.planStatusLabel(ended)).toBe('已结束');
+      expect(component.planDateRange(makePlan('none', '无日期', 4))).toBe(
+        '未设置起止时间',
+      );
+    });
+
+    it('toggles a plan between done and undone', () => {
+      const openPlan = makePlan('open', '计划', 1);
+      const donePlan = makePlan('done', '已完成', 2, true);
+
+      component.toggleLongTermPlan(openPlan);
+      component.toggleLongTermPlan(donePlan);
+
+      expect(mockTaskService.setDone).toHaveBeenCalledWith('open');
+      expect(mockTaskService.setUnDone).toHaveBeenCalledWith('done');
     });
   });
 });

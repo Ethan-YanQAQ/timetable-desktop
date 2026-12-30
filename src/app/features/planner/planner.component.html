@@ -7,67 +7,28 @@
     type="button"
     role="tab"
     class="ov-tab"
-    [class.is-active]="activeTab() === 'history'"
-    [attr.aria-selected]="activeTab() === 'history'"
-    (click)="setTab('history')"
+    [class.is-active]="activeTab() === 'now'"
+    [attr.aria-selected]="activeTab() === 'now'"
+    (click)="setTab('now')"
   >
-    <mat-icon aria-hidden="true">history</mat-icon>
-    <span>历史事项</span>
-    <span class="ov-tab-count">{{ historyCount() }}</span>
+    <mat-icon aria-hidden="true">event_note</mat-icon>
+    <span>现在安排</span>
   </button>
   <button
     type="button"
     role="tab"
     class="ov-tab"
-    [class.is-active]="activeTab() === 'plan'"
-    [attr.aria-selected]="activeTab() === 'plan'"
-    (click)="setTab('plan')"
+    [class.is-active]="activeTab() === 'longterm'"
+    [attr.aria-selected]="activeTab() === 'longterm'"
+    (click)="setTab('longterm')"
   >
-    <mat-icon aria-hidden="true">event_note</mat-icon>
-    <span>安排</span>
+    <mat-icon aria-hidden="true">flag</mat-icon>
+    <span>长期规划</span>
+    <span class="ov-tab-count">{{ longTermCount() }}</span>
   </button>
 </div>
 
-@if (activeTab() === 'history') {
-  <div
-    class="ov-history"
-    role="tabpanel"
-  >
-    <p class="ov-history-intro">已完成的安排会保留在这里，包括已经归档的事项。</p>
-    @if (historyGroups().length === 0) {
-      <div class="ov-history-empty">
-        <mat-icon aria-hidden="true">history</mat-icon>
-        <p>还没有历史事项。完成任务后会自动保留在这里。</p>
-      </div>
-    } @else {
-      @for (group of historyGroups(); track group.dateKey) {
-        <section class="ov-history-group">
-          <h2 class="ov-history-day">{{ group.label }}</h2>
-          @for (item of group.items; track item.task.id) {
-            <button
-              type="button"
-              class="ov-history-item"
-              (click)="openHistoryTask(item.task)"
-            >
-              <span class="ov-history-check">
-                <mat-icon aria-hidden="true">check</mat-icon>
-              </span>
-              <span class="ov-history-content">
-                <span class="ov-history-title">{{ item.task.title }}</span>
-                <span class="ov-history-meta">{{ item.meta }}</span>
-              </span>
-              <mat-icon
-                class="ov-history-chevron"
-                aria-hidden="true"
-                >chevron_right</mat-icon
-              >
-            </button>
-          }
-        </section>
-      }
-    }
-  </div>
-} @else {
+@if (activeTab() === 'now') {
   @if (layoutService.isXs()) {
     <planner-calendar-nav
       [visibleDayDate]="planView.visibleDayDate()"
@@ -80,4 +41,142 @@
     cdkDropListGroup
     cdkScrollable
   />
+} @else {
+  <div
+    class="ov-longterm"
+    role="tabpanel"
+  >
+    <p class="ov-longterm-intro">把暂时不排日期、但想长期推进的计划记在这里。</p>
+
+    <form
+      class="ov-plan-add"
+      (submit)="addLongTermPlan($event, planInput.value)"
+    >
+      <div class="ov-plan-add-title">
+        <input
+          #planInput
+          class="ov-plan-input"
+          type="text"
+          name="long-term-plan"
+          autocomplete="off"
+          maxlength="300"
+          placeholder="写下一个长期计划，回车添加"
+          aria-label="长期计划名称"
+          [value]="planDraft()"
+          (input)="onPlanInput($event)"
+        />
+        <button
+          mat-flat-button
+          color="primary"
+          class="ov-plan-submit"
+          type="submit"
+        >
+          <mat-icon aria-hidden="true">add</mat-icon>
+          添加
+        </button>
+      </div>
+      <div class="ov-plan-date-fields">
+        <label class="ov-plan-date-field">
+          <span>开始日期</span>
+          <input
+            type="date"
+            required
+            aria-label="开始日期"
+            [value]="planStartDate()"
+            (input)="onPlanStartInput($event)"
+          />
+        </label>
+        <span
+          class="ov-plan-date-dash"
+          aria-hidden="true"
+          >至</span
+        >
+        <label class="ov-plan-date-field">
+          <span>结束日期</span>
+          <input
+            type="date"
+            required
+            aria-label="结束日期"
+            [value]="planEndDate()"
+            (input)="onPlanEndInput($event)"
+          />
+        </label>
+      </div>
+      @if (planError()) {
+        <p
+          class="ov-plan-error"
+          role="alert"
+        >
+          {{ planError() }}
+        </p>
+      }
+    </form>
+
+    @if (longTermTasks().length === 0) {
+      <div class="ov-plan-empty">
+        <mat-icon aria-hidden="true">flag</mat-icon>
+        <p>还没有长期计划。先写下一个想长期推进的目标吧。</p>
+      </div>
+    } @else {
+      <div class="ov-plan-list">
+        @for (task of longTermTasks(); track task.id) {
+          <div
+            class="ov-plan-item"
+            [class.is-done]="task.isDone"
+          >
+            <button
+              type="button"
+              class="ov-plan-check"
+              [attr.aria-label]="
+                task.isDone
+                  ? '恢复长期计划：' + task.title
+                  : '完成长期计划：' + task.title
+              "
+              (click)="toggleLongTermPlan(task)"
+            >
+              <mat-icon aria-hidden="true">{{
+                task.isDone ? 'check_circle' : 'radio_button_unchecked'
+              }}</mat-icon>
+            </button>
+
+            <button
+              type="button"
+              class="ov-plan-body"
+              (click)="openLongTermPlan(task)"
+            >
+              <span class="ov-plan-heading">
+                <span class="ov-plan-title">{{ task.title }}</span>
+                <span
+                  class="ov-plan-status"
+                  [class.is-done]="planStatusKey(task) === 'done'"
+                  [class.is-ended]="planStatusKey(task) === 'ended'"
+                  [class.is-upcoming]="planStatusKey(task) === 'upcoming'"
+                  [class.is-active]="planStatusKey(task) === 'active'"
+                  >{{ planStatusLabel(task) }}</span
+                >
+              </span>
+              <span class="ov-plan-dates">
+                <mat-icon aria-hidden="true">calendar_month</mat-icon>
+                <span class="ov-plan-date-label">起止时间</span>
+                <span class="ov-plan-date-value">{{ planDateRange(task) }}</span>
+              </span>
+              @let notesPreview = planNotesPreview(task);
+              @if (notesPreview) {
+                <span class="ov-plan-notes">{{ notesPreview }}</span>
+              }
+            </button>
+
+            <button
+              type="button"
+              class="ov-plan-delete"
+              [attr.aria-label]="'删除长期计划：' + task.title"
+              (click)="deleteLongTermPlan(task, $event)"
+            >
+              <mat-icon aria-hidden="true">delete_outline</mat-icon>
+            </button>
+          </div>
+        }
+      </div>
+    }
+  </div>
 }
