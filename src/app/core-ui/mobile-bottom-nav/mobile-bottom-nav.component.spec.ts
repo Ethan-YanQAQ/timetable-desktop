@@ -289,13 +289,13 @@ describe('MobileBottomNavComponent', () => {
       localStorage.removeItem(LS.BOTTOM_NAV_PANELS_SLOT);
     });
 
-    it('shows Planner by default and navigates there on tap', async () => {
+    it('shows Timetable by default and navigates there on tap', async () => {
       await renderSlot();
 
-      expect(slotBtn()?.getAttribute('aria-label')).toBe(T.MH.PLANNER);
-      expect(slotBtn()?.classList).toContain('tour-planner');
+      expect(slotBtn()?.getAttribute('aria-label')).toBe(T.MH.TIMETABLE);
+      expect(slotBtn()?.classList).not.toContain('tour-planner');
       slotBtn()?.click();
-      expect(navigateByUrl).toHaveBeenCalledOnceWith('/planner');
+      expect(navigateByUrl).toHaveBeenCalledOnceWith('/timetable');
     });
 
     it('runs a stored plugin entry on tap', async () => {
@@ -331,10 +331,10 @@ describe('MobileBottomNavComponent', () => {
       expect(navigateByUrl).toHaveBeenCalledOnceWith('/boards/v1');
     });
 
-    it('hides the slot when Planner is disabled and nothing else was chosen', async () => {
+    it('keeps the default Timetable slot when Planner is disabled', async () => {
       await renderSlot({ isPlannerEnabled: false });
 
-      expect(slotBtn()).toBeFalsy();
+      expect(slotBtn()?.getAttribute('aria-label')).toBe(T.MH.TIMETABLE);
     });
 
     it('opens the menu on contextmenu without navigating', async () => {
@@ -380,9 +380,10 @@ describe('MobileBottomNavComponent', () => {
         'false',
         'false',
         'false',
+        'false',
       ]);
 
-      items[1].click();
+      items[2].click();
       fixture.detectChanges();
       await fixture.whenStable();
 
@@ -445,6 +446,7 @@ describe('MobileBottomNavComponent', () => {
         const items = openPicker();
         const labels = [
           T.BN.PANELS,
+          T.MH.PLANNER,
           T.G.INBOX_PROJECT_TITLE,
           'Week focus',
           T.MH.SCHEDULE,
@@ -454,6 +456,7 @@ describe('MobileBottomNavComponent', () => {
         labels.forEach((label, i) => expect(items[i].textContent).toContain(label));
         expect(items.map((el) => el.getAttribute('aria-checked'))).toEqual([
           'true',
+          'false',
           'false',
           'false',
           'false',
@@ -505,7 +508,11 @@ describe('MobileBottomNavComponent', () => {
         localStorage.setItem(LS.BOTTOM_NAV_PANELS_SLOT, 'inbox');
         const cmp = await renderSlot();
 
-        expect(openPicker()[1].getAttribute('aria-checked')).toBe('true');
+        expect(
+          openPicker()
+            .find((el) => el.textContent?.includes(T.G.INBOX_PROJECT_TITLE))
+            ?.getAttribute('aria-checked'),
+        ).toBe('true');
         await pick(T.BN.PANELS);
 
         expect(localStorage.getItem(LS.BOTTOM_NAV_PANELS_SLOT)).toBeNull();
@@ -530,7 +537,7 @@ describe('MobileBottomNavComponent', () => {
         await renderSlot(ALL_OFF);
         expect(panelsBtn()?.getAttribute('aria-label')).toBe(T.MH.SEARCH);
         // No panels to go back to: the picker offers destinations only.
-        expect(openPicker()[0].textContent).toContain(T.G.INBOX_PROJECT_TITLE);
+        expect(openPicker()[0].textContent).toContain(T.MH.PLANNER);
       });
 
       it('returns focus to the button when the picker closes', async () => {

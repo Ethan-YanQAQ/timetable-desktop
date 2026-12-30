@@ -63,6 +63,13 @@ export const APP_ROUTES: Routes = [
     canActivate: [FocusOverlayOpenGuard],
   },
   {
+    path: 'timetable',
+    loadComponent: () =>
+      import('./routes/pages.routes').then((m) => m.TimetableComponent),
+    data: { page: 'timetable' },
+    canActivate: [FocusOverlayOpenGuard],
+  },
+  {
     path: 'planner',
     loadComponent: () => import('./routes/pages.routes').then((m) => m.PlannerComponent),
     data: {

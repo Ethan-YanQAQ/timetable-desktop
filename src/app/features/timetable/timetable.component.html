@@ -1,0 +1,262 @@
+<div class="tt-page">
+  <header class="tt-toolbar">
+    <div class="tt-week-navigation">
+      <button
+        mat-icon-button
+        type="button"
+        class="tt-nav-btn"
+        aria-label="上一周"
+        (click)="shiftWeek(-1)"
+      >
+        <mat-icon>chevron_left</mat-icon>
+      </button>
+      <button
+        mat-stroked-button
+        type="button"
+        class="tt-today-btn"
+        (click)="goToday()"
+      >
+        今天
+      </button>
+      <button
+        mat-icon-button
+        type="button"
+        class="tt-nav-btn"
+        aria-label="下一周"
+        (click)="shiftWeek(1)"
+      >
+        <mat-icon>chevron_right</mat-icon>
+      </button>
+      <span class="tt-week-label">
+        {{ weekLabel() }}
+        @if (isCurrentWeek()) {
+          <span class="tt-week-badge">本周</span>
+        }
+      </span>
+    </div>
+
+    <div class="tt-range">
+      <label class="tt-range-item">
+        <span>时段</span>
+        <select
+          aria-label="开始时间"
+          [value]="startHour()"
+          (change)="onStartHourChange($event)"
+        >
+          @for (hour of startHourOptions; track hour) {
+            <option
+              [value]="hour"
+              [selected]="hour === startHour()"
+            >
+              {{ formatHour(hour) }}
+            </option>
+          }
+        </select>
+      </label>
+      <span class="tt-range-dash">–</span>
+      <label class="tt-range-item tt-range-item--end">
+        <select
+          aria-label="结束时间"
+          [value]="endHour()"
+          (change)="onEndHourChange($event)"
+        >
+          @for (hour of endHourOptions; track hour) {
+            <option
+              [value]="hour"
+              [selected]="hour === endHour()"
+            >
+              {{ formatHour(hour) }}
+            </option>
+          }
+        </select>
+      </label>
+    </div>
+  </header>
+
+  <p class="tt-hint">
+    <mat-icon aria-hidden="true">info</mat-icon>
+    <span>点击空白处按位置添加 · 起止时间可精确修改 · 同一时段自动并排</span>
+  </p>
+
+  <div
+    class="tt-scroll"
+    role="region"
+    aria-label="课程表"
+  >
+    <div
+      class="tt-inner"
+      [style.--tt-hour-height.px]="HOUR_HEIGHT_PX"
+    >
+      <div class="tt-header-row">
+        <div class="tt-corner"></div>
+        @for (day of days(); track day.key) {
+          <div
+            class="tt-day-header"
+            [class.is-today]="day.isToday"
+          >
+            <span class="tt-day-weekday">{{ day.weekday }}</span>
+            <span class="tt-day-date">{{ day.dateLabel }}</span>
+            <button
+              type="button"
+              class="tt-day-add"
+              [attr.aria-label]="'在' + day.weekday + '添加任务'"
+              [attr.title]="'在' + day.weekday + '添加任务'"
+              (click)="startAddOnDay(day)"
+            >
+              <mat-icon>add</mat-icon>
+            </button>
+          </div>
+        }
+      </div>
+
+      <div class="tt-body-row">
+        <div class="tt-gutter">
+          @for (label of hourLabels(); track $index) {
+            <div class="tt-hour-label">{{ label }}</div>
+          }
+        </div>
+        @for (column of columns(); track column.day.key) {
+          <div
+            class="tt-day-body"
+            [class.is-today]="column.day.isToday"
+          >
+            @for (hour of hours(); track hour) {
+              <button
+                type="button"
+                class="tt-slot"
+                [attr.aria-label]="
+                  '在' + column.day.weekday + ' ' + formatHour(hour) + '添加任务'
+                "
+                (click)="startAdd(column.day, hour, $event)"
+              ></button>
+            }
+
+            @for (block of column.blocks; track block.task.id) {
+              <div
+                class="tt-block"
+                role="button"
+                tabindex="0"
+                [class.is-compact]="block.compact"
+                [class.is-tiny]="block.tiny"
+                [class.is-narrow]="block.narrow"
+                [style.top.px]="block.top"
+                [style.height.px]="block.height"
+                [style.left]="block.left"
+                [style.width]="block.width"
+                [style.background]="block.background"
+                [style.border-color]="block.borderColor"
+                [attr.aria-label]="block.task.title + '，' + block.timeLabel"
+                [attr.title]="block.task.title + ' · ' + block.timeLabel"
+                (click)="openTask(block.task, $event)"
+                (keydown)="onBlockKeydown(block.task, $event)"
+              >
+                @if (!block.tiny) {
+                  <div class="tt-block-main">
+                    <button
+                      type="button"
+                      class="tt-block-done"
+                      [attr.aria-label]="'完成任务：' + block.task.title"
+                      (click)="completeTask(block.task, $event)"
+                    >
+                      <mat-icon>radio_button_unchecked</mat-icon>
+                    </button>
+                    <div class="tt-block-content">
+                      <span
+                        class="tt-block-title"
+                        [style.color]="block.titleColor"
+                        >{{ block.task.title }}</span
+                      >
+                      @if (!block.compact) {
+                        <span
+                          class="tt-block-time"
+                          [style.color]="block.timeColor"
+                          >{{ block.timeLabel }}</span
+                        >
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+            @if (column.day.isToday && nowTopPx() !== null) {
+              <div
+                class="tt-now-line"
+                aria-hidden="true"
+                [style.top.px]="nowTopPx() ?? 0"
+              >
+                <span class="tt-now-dot"></span>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</div>
+
+@if (addSlot(); as slot) {
+  <div
+    class="tt-add-backdrop"
+    (click)="cancelAdd()"
+  ></div>
+  <form
+    class="tt-add-panel"
+    (submit)="submitAdd($event, addInput.value)"
+    (keydown.escape)="cancelAdd()"
+  >
+    <div class="tt-add-heading">
+      <span class="tt-add-heading-title">新任务</span>
+      <span class="tt-add-heading-time">{{ addSlotLabel() }}</span>
+    </div>
+    <div class="tt-add-row">
+      <input
+        #addInput
+        class="tt-add-input"
+        type="text"
+        name="title"
+        autocomplete="off"
+        maxlength="200"
+        placeholder="任务名称，回车添加"
+        aria-label="任务名称"
+      />
+    </div>
+    <div class="tt-add-controls">
+      <label class="tt-add-time-field">
+        <span>开始</span>
+        <input
+          type="time"
+          step="300"
+          aria-label="开始时间"
+          [value]="slotStartValue()"
+          (change)="onSlotStartChange($event)"
+        />
+      </label>
+      <label class="tt-add-time-field">
+        <span>结束</span>
+        <input
+          type="time"
+          step="300"
+          aria-label="结束时间"
+          [value]="slotEndValue()"
+          (change)="onSlotEndChange($event)"
+        />
+      </label>
+      <span class="tt-add-duration">{{ slotDurationLabel() }}</span>
+      <span class="tt-add-spacer"></span>
+      <button
+        mat-flat-button
+        color="primary"
+        type="submit"
+      >
+        添加
+      </button>
+      <button
+        mat-button
+        type="button"
+        (click)="cancelAdd()"
+      >
+        取消
+      </button>
+    </div>
+  </form>
+}

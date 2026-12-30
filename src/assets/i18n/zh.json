@@ -3296,6 +3296,7 @@
     "FEATURE_OFF_SNACK": "“{{featureName}}”已关闭。",
     "GO_TO_TASK_LIST": "转到任务列表",
     "HABITS": "习惯",
+    "TIMETABLE": "课程表",
     "HELP": "帮助",
     "HM": {
       "BUILD_PLUGIN": "开发您自己的插件",

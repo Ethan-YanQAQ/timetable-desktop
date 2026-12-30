@@ -21,8 +21,8 @@ describe('mobile bottom nav slot', () => {
   });
 
   describe('resolveBottomNavSlot', () => {
-    it('defaults to Planner when nothing is stored', () => {
-      expect(resolveBottomNavSlot(null, features())?.id).toBe('planner');
+    it('defaults to Timetable when nothing is stored', () => {
+      expect(resolveBottomNavSlot(null, features())?.id).toBe('timetable');
     });
 
     BOTTOM_NAV_SLOT_OPTIONS.forEach((option) => {
@@ -31,21 +31,21 @@ describe('mobile bottom nav slot', () => {
       });
     });
 
-    it('falls back to Planner for an unknown stored value', () => {
-      expect(resolveBottomNavSlot('nonsense', features())?.id).toBe('planner');
-      expect(resolveBottomNavSlot('', features())?.id).toBe('planner');
+    it('falls back to Timetable for an unknown stored value', () => {
+      expect(resolveBottomNavSlot('nonsense', features())?.id).toBe('timetable');
+      expect(resolveBottomNavSlot('', features())?.id).toBe('timetable');
     });
 
-    it('falls back to Planner when the stored option is disabled', () => {
+    it('falls back to Timetable when the stored option is disabled', () => {
       expect(
         resolveBottomNavSlot('boards', features({ isBoardsEnabled: false }))?.id,
-      ).toBe('planner');
+      ).toBe('timetable');
       expect(
         resolveBottomNavSlot('schedule', features({ isSchedulerEnabled: false }))?.id,
-      ).toBe('planner');
+      ).toBe('timetable');
       expect(
         resolveBottomNavSlot('search', features({ isSearchEnabled: false }))?.id,
-      ).toBe('planner');
+      ).toBe('timetable');
     });
 
     it('keeps an enabled choice while Planner is disabled', () => {
@@ -54,19 +54,20 @@ describe('mobile bottom nav slot', () => {
       ).toBe('inbox');
     });
 
-    it('hides the slot when the fallback Planner is disabled too', () => {
+    it('falls back to Timetable when Planner is disabled', () => {
       const noPlanner = features({ isPlannerEnabled: false });
-      expect(resolveBottomNavSlot(null, noPlanner)).toBeNull();
-      expect(resolveBottomNavSlot('planner', noPlanner)).toBeNull();
+      expect(resolveBottomNavSlot(null, noPlanner)?.id).toBe('timetable');
+      expect(resolveBottomNavSlot('planner', noPlanner)?.id).toBe('timetable');
       expect(
-        resolveBottomNavSlot('boards', { ...noPlanner, isBoardsEnabled: false }),
-      ).toBeNull();
+        resolveBottomNavSlot('boards', { ...noPlanner, isBoardsEnabled: false })?.id,
+      ).toBe('timetable');
     });
   });
 
   describe('getAvailableBottomNavSlotOptions', () => {
     it('offers every option by default', () => {
       expect(getAvailableBottomNavSlotOptions(features()).map((o) => o.id)).toEqual([
+        'timetable',
         'planner',
         'inbox',
         'boards',
@@ -84,7 +85,7 @@ describe('mobile bottom nav slot', () => {
           isSearchEnabled: false,
         }),
       ).map((o) => o.id);
-      expect(ids).toEqual(['inbox']);
+      expect(ids).toEqual(['timetable', 'inbox']);
     });
   });
 
@@ -97,6 +98,7 @@ describe('mobile bottom nav slot', () => {
     it('offers each view in place of the generic Views entry', () => {
       const options = getAvailableBottomNavSlotOptions(features(), { views });
       expect(options.map((o) => o.id)).toEqual([
+        'timetable',
         'planner',
         'inbox',
         'view:v1',
@@ -104,11 +106,11 @@ describe('mobile bottom nav slot', () => {
         'schedule',
         'search',
       ]);
-      const kanban = options[3];
+      const kanban = options[4];
       expect(kanban.kind === 'route' && kanban.route).toBe('/boards/v2');
       expect(kanban.kind === 'route' && kanban.labelKey).toBe('Kanban');
       expect(kanban.icon).toBe('view_kanban');
-      expect(options[2].icon).toBe('view_list');
+      expect(options[3].icon).toBe('view_list');
     });
 
     it('resolves a pinned view', () => {
@@ -120,10 +122,11 @@ describe('mobile bottom nav slot', () => {
       expect(resolveBottomNavSlot('view:gone', features(), { views })?.id).toBe('boards');
     });
 
-    it('falls back to Planner when Views are disabled', () => {
+    it('falls back to Timetable when Views are disabled', () => {
       const off = features({ isBoardsEnabled: false });
-      expect(resolveBottomNavSlot('view:v1', off, { views })?.id).toBe('planner');
+      expect(resolveBottomNavSlot('view:v1', off, { views })?.id).toBe('timetable');
       expect(getAvailableBottomNavSlotOptions(off, { views }).map((o) => o.id)).toEqual([
+        'timetable',
         'planner',
         'inbox',
         'schedule',
@@ -148,7 +151,7 @@ describe('mobile bottom nav slot', () => {
       const ids = getAvailableBottomNavSlotOptions(features(), {
         pluginEntries: entries,
       }).map((o) => o.id);
-      expect(ids.slice(5)).toEqual([
+      expect(ids.slice(6)).toEqual([
         'plugin:p1:Doc Mode',
         'plugin:p1:Other',
         'plugin:p2:Kanban',
@@ -171,14 +174,14 @@ describe('mobile bottom nav slot', () => {
       ).toBe('plugin:p1:Doc Mode');
     });
 
-    it('falls back to Planner while the plugin is not (yet) registered', () => {
+    it('falls back to Timetable while the plugin is not (yet) registered', () => {
       expect(
         resolveBottomNavSlot('plugin:p3:Gone', features(), { pluginEntries: entries })
           ?.id,
-      ).toBe('planner');
+      ).toBe('timetable');
       expect(
         resolveBottomNavSlot('plugin:p1:Doc Mode', features(), { pluginEntries: [] })?.id,
-      ).toBe('planner');
+      ).toBe('timetable');
     });
   });
 
@@ -259,14 +262,14 @@ describe('mobile bottom nav slot', () => {
           null,
           route('planner'),
         ).map((o) => o.id),
-      ).toEqual(['inbox', 'boards', 'schedule', 'search']);
+      ).toEqual(['timetable', 'inbox', 'boards', 'schedule', 'search']);
     });
 
     it('offers everything when the other slot has no destination', () => {
       expect(
         getBottomNavSlotPickerOptions(BOTTOM_NAV_SLOT_OPTIONS, route('planner'), null)
           .length,
-      ).toBe(5);
+      ).toBe(6);
     });
 
     it('keeps its own choice when both slots show the same one', () => {
@@ -275,7 +278,7 @@ describe('mobile bottom nav slot', () => {
         getBottomNavSlotPickerOptions(BOTTOM_NAV_SLOT_OPTIONS, planner, planner).map(
           (o) => o.id,
         ),
-      ).toEqual(['planner', 'inbox', 'boards', 'schedule', 'search']);
+      ).toEqual(['timetable', 'planner', 'inbox', 'boards', 'schedule', 'search']);
     });
   });
 

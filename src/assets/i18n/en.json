@@ -3308,6 +3308,7 @@
     "FEATURE_OFF_SNACK": "{{featureName}} is switched off.",
     "GO_TO_TASK_LIST": "Go to task list",
     "HABITS": "Habits",
+    "TIMETABLE": "Timetable",
     "HELP": "Help",
     "HM": {
       "BUILD_PLUGIN": "Build your own plugin",

@@ -424,6 +424,14 @@ export class MagicNavConfigService {
   private _buildMainRoutesItems(): NavItem[] {
     const items: NavItem[] = [];
 
+    items.push({
+      type: 'route',
+      id: 'timetable',
+      label: T.MH.TIMETABLE,
+      icon: NAV_SECTION_ICON.TIMETABLE,
+      route: '/timetable',
+    });
+
     if (this.isPlannerEnabled()) {
       items.push({
         type: 'route',
