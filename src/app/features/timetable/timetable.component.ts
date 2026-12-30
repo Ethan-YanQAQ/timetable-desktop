@@ -19,7 +19,6 @@ import { TaskSchedulingService } from '../tasks/task-scheduling.service';
 import { TaskService } from '../tasks/task.service';
 import { selectAllTasks } from '../tasks/store/task.selectors';
 
-const HOUR_HEIGHT_PX = 52;
 const DEFAULT_START_HOUR = 8;
 const DEFAULT_END_HOUR = 23;
 const DEFAULT_DURATION_MS = 60 * 60 * 1000;
@@ -129,8 +128,6 @@ const taskColor = (taskId: string): string => {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TimetableComponent {
-  readonly HOUR_HEIGHT_PX = HOUR_HEIGHT_PX;
-
   private readonly _store = inject(Store);
   private readonly _dateService = inject(DateService);
   private readonly _taskService = inject(TaskService);
@@ -231,7 +228,7 @@ export class TimetableComponent {
 
   readonly isCurrentWeek = computed(() => this.weekOffset() === 0);
 
-  readonly nowTopPx = computed<number | null>(() => {
+  readonly nowTopPercent = computed<number | null>(() => {
     const now = this._now();
     const nowKey = this.dateKey(now);
     if (!this.days().some((day) => day.key === nowKey)) {
@@ -245,7 +242,8 @@ export class TimetableComponent {
       return null;
     }
     const offsetMinutes = nowMinutes - viewStartMinutes;
-    return (offsetMinutes / 60) * HOUR_HEIGHT_PX;
+    const totalViewMinutes = (this.endHour() - this.startHour()) * 60;
+    return (offsetMinutes / totalViewMinutes) * 100;
   });
 
   readonly weekLabel = computed(() => {
@@ -263,6 +261,7 @@ export class TimetableComponent {
   readonly columns = computed<TimetableDayColumn[]>(() => {
     const viewStartMin = this.startHour() * 60;
     const viewEndMin = this.endHour() * 60;
+    const totalViewMinutes = viewEndMin - viewStartMin;
     const rawByDay = new Map<string, RawBlock[]>();
     const dayKeys = new Set(this.days().map((day) => day.key));
 
@@ -303,10 +302,13 @@ export class TimetableComponent {
     return this.days().map((day) => ({
       day,
       blocks: this.layoutBlocks(rawByDay.get(day.key) ?? []).map((block) => {
-        const top = (block.startMin / 60) * HOUR_HEIGHT_PX;
-        const height = ((block.endMin - block.startMin) / 60) * HOUR_HEIGHT_PX;
+        const durationMinutes = block.endMin - block.startMin;
+        // Percentages keep blocks minute-accurate while the CSS hour height can
+        // shrink on small screens without recomputing positions in TypeScript.
+        const top = (block.startMin / totalViewMinutes) * 100;
+        const height = (durationMinutes / totalViewMinutes) * 100;
         const color = taskColor(block.task.id);
-        const isTiny = height < 18;
+        const isTiny = durationMinutes < 20;
         const laneWidth = 100 / block.lanes;
         const laneStart = laneWidth * block.lane;
         const gapLeft = block.lane > 0 ? 1 : 0;
@@ -330,7 +332,7 @@ export class TimetableComponent {
           borderColor: `color-mix(in srgb, ${color} 14%, transparent)`,
           titleColor: `color-mix(in srgb, ${color} 45%, var(--text-color))`,
           timeColor: `color-mix(in srgb, ${color} 25%, var(--text-color-less-intense))`,
-          compact: height < 44,
+          compact: durationMinutes < 55,
           tiny: isTiny,
           narrow: block.lanes > 1,
         };
@@ -381,8 +383,11 @@ export class TimetableComponent {
       const column = target?.closest('.tt-day-body') as HTMLElement | null;
       if (column) {
         const y = event.clientY - column.getBoundingClientRect().top;
+        const columnHeight = column.getBoundingClientRect().height;
         const hourStartMinutes = this.startHour() * 60;
-        const offsetMinutes = (y / HOUR_HEIGHT_PX) * 60;
+        const totalViewMinutes = (this.endHour() - this.startHour()) * 60;
+        const offsetMinutes =
+          columnHeight > 0 ? (y / columnHeight) * totalViewMinutes : 0;
         const rawMinutes = hourStartMinutes + offsetMinutes;
         const snap = Math.round(rawMinutes / CLICK_SNAP_MINUTES);
         startMin = snap * CLICK_SNAP_MINUTES;

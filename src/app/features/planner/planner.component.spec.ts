@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { PlannerComponent } from './planner.component';
 import { PlannerService } from './planner.service';
 import { MockStore, provideMockStore } from '@ngrx/store/testing';
@@ -10,6 +11,9 @@ import { signal } from '@angular/core';
 import { PlannerDay } from './planner.model';
 import { GlobalTrackingIntervalService } from '../../core/global-tracking-interval/global-tracking-interval.service';
 import { PlannerActions } from './store/planner.actions';
+import { TaskArchiveOrchestratorService } from '../tasks/task-archive-orchestrator.service';
+import { selectAllTasks } from '../tasks/store/task.selectors';
+import { Task } from '../tasks/task.model';
 
 describe('PlannerComponent', () => {
   let fixture: ComponentFixture<PlannerComponent>;
@@ -19,6 +23,8 @@ describe('PlannerComponent', () => {
   let mockLayoutService: { isXs: ReturnType<typeof signal<boolean>> };
   let days$: BehaviorSubject<PlannerDay[]>;
   let todayDateStr$: BehaviorSubject<string>;
+  let mockTaskArchive: jasmine.SpyObj<TaskArchiveOrchestratorService>;
+  let mockMatDialog: jasmine.SpyObj<MatDialog>;
 
   const makePlannerDay = (dayDate: string, taskCount: number): PlannerDay => ({
     dayDate,
@@ -52,6 +58,11 @@ describe('PlannerComponent', () => {
     mockLayoutService = {
       isXs: signal(false),
     };
+    mockTaskArchive = jasmine.createSpyObj('TaskArchiveOrchestratorService', [
+      'getArchivedTasks',
+    ]);
+    mockTaskArchive.getArchivedTasks.and.resolveTo([]);
+    mockMatDialog = jasmine.createSpyObj('MatDialog', ['open']);
 
     await TestBed.configureTestingModule({
       imports: [PlannerComponent],
@@ -60,11 +71,17 @@ describe('PlannerComponent', () => {
         { provide: DateService, useValue: mockDateService },
         { provide: LayoutService, useValue: mockLayoutService },
         { provide: GlobalTrackingIntervalService, useValue: { todayDateStr$ } },
+        { provide: TaskArchiveOrchestratorService, useValue: mockTaskArchive },
+        { provide: MatDialog, useValue: mockMatDialog },
         provideMockStore({
           selectors: [
             {
               selector: selectPlannerDayMap,
               value: {},
+            },
+            {
+              selector: selectAllTasks,
+              value: [] as Task[],
             },
           ],
         }),
@@ -190,6 +207,55 @@ describe('PlannerComponent', () => {
       fixture.detectChanges();
 
       expect(component.daysWithTasks().has(outOfWindowDay)).toBeTrue();
+    });
+  });
+
+  describe('history', () => {
+    const makeDoneTask = (id: string, title: string, doneOn: number): Task =>
+      ({
+        id,
+        title,
+        isDone: true,
+        doneOn,
+        timeSpent: 1800000,
+      }) as Task;
+
+    it('keeps completed active and archived tasks, newest first', async () => {
+      const activeDone = makeDoneTask('active-done', '今天完成', 1798620000000);
+      const archivedDone = makeDoneTask('archived-done', '历史完成', 1798530000000);
+      TestBed.inject(MockStore).overrideSelector(selectAllTasks, [
+        activeDone,
+        {
+          id: 'active-open',
+          title: '未完成',
+          isDone: false,
+        } as Task,
+      ]);
+      TestBed.inject(MockStore).refreshState();
+      mockTaskArchive.getArchivedTasks.and.resolveTo([archivedDone]);
+      fixture.detectChanges();
+      await component.reloadHistory();
+
+      const groups = component.historyGroups();
+
+      expect(component.historyCount()).toBe(2);
+      expect(groups.length).toBe(2);
+      expect(groups[0].items[0].task.id).toBe('active-done');
+      expect(groups[1].items[0].task.id).toBe('archived-done');
+      expect(groups[0].items[0].meta).toContain('30 分钟');
+    });
+
+    it('groups tasks completed on the same day', () => {
+      const first = makeDoneTask('a', 'A', 1798620000000);
+      const second = makeDoneTask('b', 'B', 1798623600000);
+      TestBed.inject(MockStore).overrideSelector(selectAllTasks, [first, second]);
+      TestBed.inject(MockStore).refreshState();
+      fixture.detectChanges();
+
+      const groups = component.historyGroups();
+
+      expect(groups.length).toBe(1);
+      expect(groups[0].items.map((item) => item.task.id)).toEqual(['b', 'a']);
     });
   });
 });

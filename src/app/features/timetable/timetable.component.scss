@@ -9,6 +9,7 @@
 
 .tt-page {
   min-width: 0;
+  --tt-hour-height: 52px;
   --tt-now-color: color-mix(in srgb, var(--color-danger) 62%, var(--surface-1));
   --tt-now-line-width: 1.5px;
 }
@@ -568,30 +569,140 @@
     padding: var(--s) var(--s) calc(var(--s9) + var(--s5));
   }
 
+  .tt-page {
+    --tt-hour-height: 40px;
+  }
+
   .tt-toolbar {
-    align-items: flex-start;
-    margin-bottom: var(--s-half);
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--s);
+    margin-bottom: var(--s2);
+  }
+
+  .tt-week-navigation {
+    width: 100%;
+    gap: var(--s-half);
+  }
+
+  .tt-nav-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  .tt-nav-btn mat-icon {
+    width: 24px;
+    height: 24px;
+    font-size: 24px;
+  }
+
+  .tt-today-btn {
+    height: 36px;
+    padding: 0 var(--s3);
+    font-size: 15px;
+    line-height: 36px;
   }
 
   .tt-week-label {
     flex-basis: 100%;
     margin-left: 0;
     order: 3;
-    font-size: var(--font-size-md);
+    gap: var(--s);
+    font-size: 17px;
+    line-height: 1.45;
     white-space: normal;
   }
 
+  .tt-week-badge {
+    height: 22px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+
   .tt-range {
-    font-size: var(--font-size-xs);
+    align-self: flex-start;
+    gap: var(--s);
+    font-size: 14px;
+  }
+
+  .tt-range-item {
+    gap: var(--s-half);
+  }
+
+  .tt-range-item select {
+    height: 36px;
+    padding: 0 12px;
+    font-size: 14px;
   }
 
   .tt-hint {
-    margin-bottom: var(--s);
-    font-size: var(--font-size-xs);
+    align-items: flex-start;
+    gap: var(--s);
+    margin-bottom: var(--s2);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .tt-hint mat-icon {
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+    font-size: 16px;
   }
 
   .tt-scroll {
     border-radius: var(--radius-md);
+  }
+
+  .tt-inner {
+    min-width: 776px;
+  }
+
+  .tt-header-row,
+  .tt-body-row {
+    grid-template-columns: 48px repeat(7, minmax(104px, 1fr));
+  }
+
+  .tt-day-header {
+    gap: 2px;
+    padding: var(--s2) var(--s-half) var(--s);
+  }
+
+  .tt-day-add {
+    top: var(--s-quarter);
+    right: var(--s-quarter);
+    width: 28px;
+    height: 28px;
+  }
+
+  .tt-day-add mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+
+  .tt-day-weekday {
+    font-size: 12px;
+  }
+
+  .tt-day-date {
+    min-width: 42px;
+    height: 28px;
+    font-size: 20px;
+  }
+
+  .tt-hour-label {
+    padding-top: 2px;
+    font-size: 11px;
+  }
+
+  .tt-block-title {
+    font-size: 15px;
+  }
+
+  .tt-block.is-compact .tt-block-title,
+  .tt-block.is-narrow .tt-block-title {
+    font-size: 13px;
   }
 
   .tt-add-panel {

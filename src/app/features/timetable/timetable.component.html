@@ -83,10 +83,7 @@
     role="region"
     aria-label="课程表"
   >
-    <div
-      class="tt-inner"
-      [style.--tt-hour-height.px]="HOUR_HEIGHT_PX"
-    >
+    <div class="tt-inner">
       <div class="tt-header-row">
         <div class="tt-corner"></div>
         @for (day of days(); track day.key) {
@@ -139,8 +136,8 @@
                 [class.is-compact]="block.compact"
                 [class.is-tiny]="block.tiny"
                 [class.is-narrow]="block.narrow"
-                [style.top.px]="block.top"
-                [style.height.px]="block.height"
+                [style.top.%]="block.top"
+                [style.height.%]="block.height"
                 [style.left]="block.left"
                 [style.width]="block.width"
                 [style.background]="block.background"
@@ -178,11 +175,11 @@
                 }
               </div>
             }
-            @if (column.day.isToday && nowTopPx() !== null) {
+            @if (column.day.isToday && nowTopPercent() !== null) {
               <div
                 class="tt-now-line"
                 aria-hidden="true"
-                [style.top.px]="nowTopPx() ?? 0"
+                [style.top.%]="nowTopPercent() ?? 0"
               >
                 <span class="tt-now-dot"></span>
               </div>

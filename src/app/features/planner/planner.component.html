@@ -1,12 +1,83 @@
-@if (layoutService.isXs()) {
-  <planner-calendar-nav
-    [visibleDayDate]="planView.visibleDayDate()"
-    [daysWithTasks]="daysWithTasks()"
-    (dayTapped)="planView.scrollToDay($event)"
+<div
+  class="ov-tabs"
+  role="tablist"
+  aria-label="总览视图"
+>
+  <button
+    type="button"
+    role="tab"
+    class="ov-tab"
+    [class.is-active]="activeTab() === 'history'"
+    [attr.aria-selected]="activeTab() === 'history'"
+    (click)="setTab('history')"
+  >
+    <mat-icon aria-hidden="true">history</mat-icon>
+    <span>历史事项</span>
+    <span class="ov-tab-count">{{ historyCount() }}</span>
+  </button>
+  <button
+    type="button"
+    role="tab"
+    class="ov-tab"
+    [class.is-active]="activeTab() === 'plan'"
+    [attr.aria-selected]="activeTab() === 'plan'"
+    (click)="setTab('plan')"
+  >
+    <mat-icon aria-hidden="true">event_note</mat-icon>
+    <span>安排</span>
+  </button>
+</div>
+
+@if (activeTab() === 'history') {
+  <div
+    class="ov-history"
+    role="tabpanel"
+  >
+    <p class="ov-history-intro">已完成的安排会保留在这里，包括已经归档的事项。</p>
+    @if (historyGroups().length === 0) {
+      <div class="ov-history-empty">
+        <mat-icon aria-hidden="true">history</mat-icon>
+        <p>还没有历史事项。完成任务后会自动保留在这里。</p>
+      </div>
+    } @else {
+      @for (group of historyGroups(); track group.dateKey) {
+        <section class="ov-history-group">
+          <h2 class="ov-history-day">{{ group.label }}</h2>
+          @for (item of group.items; track item.task.id) {
+            <button
+              type="button"
+              class="ov-history-item"
+              (click)="openHistoryTask(item.task)"
+            >
+              <span class="ov-history-check">
+                <mat-icon aria-hidden="true">check</mat-icon>
+              </span>
+              <span class="ov-history-content">
+                <span class="ov-history-title">{{ item.task.title }}</span>
+                <span class="ov-history-meta">{{ item.meta }}</span>
+              </span>
+              <mat-icon
+                class="ov-history-chevron"
+                aria-hidden="true"
+                >chevron_right</mat-icon
+              >
+            </button>
+          }
+        </section>
+      }
+    }
+  </div>
+} @else {
+  @if (layoutService.isXs()) {
+    <planner-calendar-nav
+      [visibleDayDate]="planView.visibleDayDate()"
+      [daysWithTasks]="daysWithTasks()"
+      (dayTapped)="planView.scrollToDay($event)"
+    />
+  }
+  <planner-plan-view
+    #planView
+    cdkDropListGroup
+    cdkScrollable
   />
 }
-<planner-plan-view
-  #planView
-  cdkDropListGroup
-  cdkScrollable
-/>
