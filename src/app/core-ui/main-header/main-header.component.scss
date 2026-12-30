@@ -71,6 +71,68 @@
   padding-top: calc(var(--mac-title-bar-padding) - 8px);
 }
 
+// Windows/Linux native caption buttons (minimize/maximize/close) live in the
+// Window Controls Overlay and cannot be restyled. Make the app's own header
+// actions read as the same title-bar family: compact 32px ghost buttons with
+// 18px icons, muted color, and no filled circles or elevation.
+:host-context(.isElectron.isNoMac.isObsidianStyleHeader) {
+  --header-nav-button-gap: 2px;
+  --header-button-size: 32px;
+
+  .action-nav-right {
+    ::ng-deep .action-nav-scroll {
+      gap: var(--header-nav-button-gap);
+    }
+
+    ::ng-deep button {
+      --mat-icon-button-icon-size: 18px;
+      --mat-icon-button-state-layer-size: 32px;
+      --mdc-icon-button-icon-size: 18px;
+      --mdc-icon-button-state-layer-size: 32px;
+      width: 32px !important;
+      height: 32px !important;
+      min-width: 0 !important;
+      padding: 0 !important;
+      border-radius: var(--radius-sm);
+      color: var(--text-color-muted) !important;
+      background-color: transparent !important;
+      box-shadow: none !important;
+    }
+
+    ::ng-deep button.play-btn {
+      border-radius: var(--radius-sm) !important;
+    }
+
+    ::ng-deep button .mat-icon {
+      width: 18px;
+      height: 18px;
+      font-size: 18px;
+      line-height: 18px;
+      color: inherit;
+    }
+
+    ::ng-deep button:hover:not(:disabled),
+    ::ng-deep button:focus-visible {
+      color: var(--text-color) !important;
+      background-color: var(--state-hover) !important;
+    }
+
+    ::ng-deep button.isActive,
+    ::ng-deep button.active {
+      color: var(--c-primary) !important;
+      background-color: var(--state-selected) !important;
+    }
+
+    ::ng-deep play-button .play-btn-wrapper {
+      margin: 0;
+    }
+
+    ::ng-deep play-button .circle-svg {
+      display: none;
+    }
+  }
+}
+
 :host-context(.isNoMac.isObsidianStyleHeader.isElectron) {
   // Keep header content inside the Window Controls Overlay safe area:
   // env(titlebar-area-x) = left inset, env(titlebar-area-width) = safe width.

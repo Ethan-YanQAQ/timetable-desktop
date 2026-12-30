@@ -72,10 +72,9 @@ let mainWin: BrowserWindow;
 // are wired, so the guard never sees `undefined` at runtime.
 let appLoadedUrl: string | undefined;
 
-// Compact WCO band on Win/Linux. Native button width is OS-controlled
-// (~138px total on Windows); only height is configurable. Lower values may
-// be clamped to the OS minimum (~24–28px on Win11) — Electron silently
-// floors instead of rejecting.
+// WCO band on Win/Linux. Native button width is OS-controlled (~138px total
+// on Windows); only height is configurable. Windows uses the header height
+// (48px) so the native caption buttons line up with the app's header actions.
 // Since Electron 44, Linux draws theme-styled round buttons (24px circles
 // for Adwaita, 18px for Breeze) centered in the band and capped at its
 // height, so a 24px band makes the Adwaita circles touch the window's top
@@ -83,7 +82,9 @@ let appLoadedUrl: string | undefined;
 // a 24px circle. Not taller: the strip behind the buttons is a native drag
 // region for the full band height, and with the right panel open it covers
 // the panel's top-right corner, swallowing clicks on the controls there.
-const WCO_HEIGHT = IS_LINUX ? 32 : 24;
+const WCO_HEIGHT = IS_LINUX ? 32 : 48;
+const WCO_SYMBOL_LIGHT = '#6d6d6d';
+const WCO_SYMBOL_DARK = '#ababab';
 
 /**
  * Returns theme-aware background color for titlebar overlay.
@@ -214,7 +215,9 @@ export const createWindow = async ({
       ? 'hidden'
       : 'default';
   // Determine initial symbol color based on system theme preference
-  const initialSymbolColor = nativeTheme.shouldUseDarkColors ? '#fff' : '#000';
+  const initialSymbolColor = nativeTheme.shouldUseDarkColors
+    ? WCO_SYMBOL_DARK
+    : WCO_SYMBOL_LIGHT;
   const titleBarOverlay: BrowserWindowConstructorOptions['titleBarOverlay'] =
     isUseCustomWindowTitleBar && !IS_MAC
       ? {
@@ -646,7 +649,7 @@ export const createWindow = async ({
   if (isUseCustomWindowTitleBar && !IS_MAC) {
     ipcMain.on(IPC.UPDATE_TITLE_BAR_DARK_MODE, (ev, isDarkMode: boolean) => {
       try {
-        const symbolColor = isDarkMode ? '#fff' : '#000';
+        const symbolColor = isDarkMode ? WCO_SYMBOL_DARK : WCO_SYMBOL_LIGHT;
         mainWin.setTitleBarOverlay({
           color: getTitleBarColor(isDarkMode),
           symbolColor,
