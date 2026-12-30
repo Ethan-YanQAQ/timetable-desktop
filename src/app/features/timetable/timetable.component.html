@@ -28,7 +28,8 @@
         <mat-icon>chevron_right</mat-icon>
       </button>
       <span class="tt-week-label">
-        {{ weekLabel() }}
+        <span class="tt-week-label-full">{{ weekLabel() }}</span>
+        <span class="tt-week-label-short">{{ weekLabelShort() }}</span>
         @if (isCurrentWeek()) {
           <span class="tt-week-badge">本周</span>
         }
@@ -75,7 +76,7 @@
 
   <p class="tt-hint">
     <mat-icon aria-hidden="true">info</mat-icon>
-    <span>点击空白处按位置添加 · 起止时间可精确修改 · 同一时段自动并排</span>
+    <span>点击空白处添加 · 重叠自动并排</span>
   </p>
 
   <div

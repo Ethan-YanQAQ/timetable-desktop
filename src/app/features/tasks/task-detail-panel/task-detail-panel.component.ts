@@ -117,6 +117,12 @@ import {
 import { findNextTaskAfterSubtree } from '../../../util/find-adjacent-focusable';
 import { TaskContextMenuComponent } from '../task-context-menu/task-context-menu.component';
 import { isWontDoTask } from '../util/is-wont-do-task';
+import { DialogConfirmComponent } from '../../../ui/dialog-confirm/dialog-confirm.component';
+import {
+  getTaskDeleteConfirmData,
+  isTaskDeleteConfirmRequired,
+} from '../util/get-task-delete-confirm';
+import { IssueSyncStateService } from '../../issue/two-way-sync/issue-sync-state.service';
 import { PluginTaskDetailBlockRegistryService } from '../../../plugins/plugin-task-detail-block-registry.service';
 import { PluginIndexComponent } from '../../../plugins/ui/plugin-index/plugin-index.component';
 import { hasModifierKey } from '@angular/cdk/keycodes';
@@ -197,6 +203,7 @@ export class TaskDetailPanelComponent implements OnInit, AfterViewInit, OnDestro
 
   private _clipboardImageService = inject(ClipboardImageService);
   private _globalConfigService = inject(GlobalConfigService);
+  private readonly _issueSyncState = inject(IssueSyncStateService);
   private _issueService = inject(IssueService);
   private _jiraElectronBridge = inject(JiraElectronBridgeService);
   private _taskRepeatCfgService = inject(TaskRepeatCfgService);
@@ -779,6 +786,31 @@ export class TaskDetailPanelComponent implements OnInit, AfterViewInit, OnDestro
     const defaultNotes = this.defaultTaskNotes();
     if (!defaultNotes || !$event || $event.trim() !== defaultNotes.trim()) {
       this.taskService.updateNotes(this.task(), $event);
+    }
+  }
+
+  async deleteTask(): Promise<void> {
+    const task = this.task();
+    const isConfirmBeforeDelete =
+      this._globalConfigService.cfg()?.tasks?.isConfirmBeforeDelete ?? true;
+    const isNoLongerListed = this._issueSyncState.isMissing(task.id);
+    const performDelete = (): void => {
+      this.taskService.remove(task);
+    };
+
+    if (isTaskDeleteConfirmRequired(task, isConfirmBeforeDelete, isNoLongerListed)) {
+      this._matDialog
+        .open(DialogConfirmComponent, {
+          data: getTaskDeleteConfirmData(task, undefined, isNoLongerListed),
+        })
+        .afterClosed()
+        .subscribe((isConfirm) => {
+          if (isConfirm) {
+            performDelete();
+          }
+        });
+    } else {
+      performDelete();
     }
   }
 

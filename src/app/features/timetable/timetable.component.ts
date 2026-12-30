@@ -258,6 +258,13 @@ export class TimetableComponent {
     return `${firstPart} – ${lastPart}`;
   });
 
+  readonly weekLabelShort = computed(() => {
+    const allDays = this.days();
+    const format = (date: Date): string =>
+      `${date.getFullYear()}/${date.getMonth() + 1}/${date.getDate()}`;
+    return `${format(allDays[0].date)} – ${format(allDays[6].date)}`;
+  });
+
   readonly columns = computed<TimetableDayColumn[]>(() => {
     const viewStartMin = this.startHour() * 60;
     const viewEndMin = this.endHour() * 60;

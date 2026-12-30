@@ -53,6 +53,16 @@ progress-bar {
     flex: 0 0 auto;
     margin-inline-end: var(--s-half);
   }
+
+  .task-detail-delete-btn {
+    flex: 0 0 auto;
+    margin-inline-end: var(--s-half);
+    color: var(--text-color-muted);
+
+    &:hover {
+      color: var(--color-danger);
+    }
+  }
 }
 
 // In the side panel, a window-controls band (see right-panel.component.scss)

@@ -53,6 +53,10 @@
   white-space: nowrap;
 }
 
+.tt-week-label-short {
+  display: none;
+}
+
 .tt-week-badge {
   display: inline-flex;
   align-items: center;
@@ -570,58 +574,60 @@
   }
 
   .tt-page {
-    --tt-hour-height: 40px;
+    --tt-hour-height: 30px;
   }
 
   .tt-toolbar {
     flex-direction: column;
-    align-items: stretch;
-    gap: var(--s);
+    align-items: center;
+    gap: var(--s-half);
     margin-bottom: var(--s2);
   }
 
   .tt-week-navigation {
     width: 100%;
     gap: var(--s-half);
+    justify-content: center;
   }
 
   .tt-nav-btn {
-    width: 40px;
-    height: 40px;
+    width: 36px;
+    height: 36px;
   }
 
   .tt-nav-btn mat-icon {
-    width: 24px;
-    height: 24px;
-    font-size: 24px;
+    width: 22px;
+    height: 22px;
+    font-size: 22px;
   }
 
   .tt-today-btn {
-    height: 36px;
-    padding: 0 var(--s3);
-    font-size: 15px;
-    line-height: 36px;
+    height: 34px;
+    padding: 0 var(--s2);
+    font-size: 14px;
+    line-height: 34px;
   }
 
   .tt-week-label {
     flex-basis: 100%;
     margin-left: 0;
     order: 3;
-    gap: var(--s);
-    font-size: 17px;
-    line-height: 1.45;
+    justify-content: center;
+    gap: var(--s-half);
+    font-size: 14px;
+    line-height: 1.4;
     white-space: normal;
   }
 
   .tt-week-badge {
-    height: 22px;
-    padding: 0 10px;
-    font-size: 12px;
+    height: 20px;
+    padding: 0 var(--s);
+    font-size: 11px;
   }
 
   .tt-range {
-    align-self: flex-start;
-    gap: var(--s);
+    align-self: center;
+    gap: var(--s-half);
     font-size: 14px;
   }
 
@@ -630,24 +636,26 @@
   }
 
   .tt-range-item select {
-    height: 36px;
-    padding: 0 12px;
+    height: 34px;
+    padding: 0 10px;
     font-size: 14px;
   }
 
   .tt-hint {
-    align-items: flex-start;
-    gap: var(--s);
+    align-items: center;
+    justify-content: center;
+    gap: var(--s-half);
     margin-bottom: var(--s2);
-    font-size: 13px;
-    line-height: 1.5;
+    font-size: 12px;
+    line-height: 1.45;
+    text-align: center;
   }
 
   .tt-hint mat-icon {
-    width: 16px;
-    height: 16px;
-    margin-top: 2px;
-    font-size: 16px;
+    width: 15px;
+    height: 15px;
+    margin-top: 0;
+    font-size: 15px;
   }
 
   .tt-scroll {
@@ -655,24 +663,24 @@
   }
 
   .tt-inner {
-    min-width: 776px;
+    min-width: 612px;
   }
 
   .tt-header-row,
   .tt-body-row {
-    grid-template-columns: 48px repeat(7, minmax(104px, 1fr));
+    grid-template-columns: 38px repeat(7, minmax(82px, 1fr));
   }
 
   .tt-day-header {
-    gap: 2px;
-    padding: var(--s2) var(--s-half) var(--s);
+    gap: 1px;
+    padding: var(--s) var(--s-half) var(--s-half);
   }
 
   .tt-day-add {
-    top: var(--s-quarter);
-    right: var(--s-quarter);
-    width: 28px;
-    height: 28px;
+    top: 0;
+    right: 0;
+    width: 24px;
+    height: 24px;
   }
 
   .tt-day-add mat-icon {
@@ -682,13 +690,15 @@
   }
 
   .tt-day-weekday {
-    font-size: 12px;
+    font-size: 9px;
+    font-weight: 700;
   }
 
   .tt-day-date {
-    min-width: 42px;
-    height: 28px;
-    font-size: 20px;
+    min-width: 28px;
+    height: 18px;
+    font-size: 10px;
+    font-weight: 700;
   }
 
   .tt-hour-label {
@@ -697,16 +707,49 @@
   }
 
   .tt-block-title {
-    font-size: 15px;
+    font-size: 14px;
   }
 
   .tt-block.is-compact .tt-block-title,
   .tt-block.is-narrow .tt-block-title {
-    font-size: 13px;
+    font-size: 12px;
+  }
+
+  .tt-block-main {
+    padding: var(--s) var(--s);
+  }
+
+  .tt-block.is-compact .tt-block-main {
+    padding: 0 var(--s);
+  }
+
+  .tt-block.is-narrow .tt-block-main {
+    padding-right: var(--s-half);
+    padding-left: var(--s-half);
   }
 
   .tt-add-panel {
     bottom: calc(var(--s9) + var(--s));
+  }
+}
+
+@media (max-width: 360px) {
+  .tt-week-label {
+    gap: var(--s-half);
+    white-space: nowrap;
+  }
+
+  .tt-week-label-full {
+    display: none;
+  }
+
+  .tt-week-label-short {
+    display: inline;
+  }
+
+  .tt-week-badge {
+    flex: 0 0 auto;
+    white-space: nowrap;
   }
 }
 
