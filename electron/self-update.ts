@@ -297,6 +297,17 @@ const removeOldDownloads = async (): Promise<void> => {
 };
 
 export const initSelfUpdate = (): void => {
+  // Personal timetable fork: never allow an official installer to overwrite
+  // the customized app. Register safe no-op handlers so renderer/plugin calls
+  // cannot start a download or replace the installed build. The environment
+  // escape hatch is only for upstream's own self-update tests.
+  if (process.env.SP_ENABLE_OFFICIAL_SELF_UPDATE !== '1') {
+    ipcMain.handle(IPC.SELF_UPDATE_IS_SUPPORTED, async () => false);
+    ipcMain.handle(IPC.SELF_UPDATE_DOWNLOAD, async () => null);
+    ipcMain.handle(IPC.SELF_UPDATE_INSTALL, async () => false);
+    return;
+  }
+
   ipcMain.handle(IPC.SELF_UPDATE_IS_SUPPORTED, isSelfUpdateSupported);
   ipcMain.handle(IPC.SELF_UPDATE_DOWNLOAD, () => {
     runningDownload ??= downloadUpdate().finally(() => (runningDownload = undefined));

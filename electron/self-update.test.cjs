@@ -1,4 +1,7 @@
 const assert = require('node:assert/strict');
+// These upstream tests exercise the self-update machinery itself; the personal
+// build keeps it disabled at runtime unless this explicit test flag is set.
+process.env.SP_ENABLE_OFFICIAL_SELF_UPDATE = '1';
 const { createHash } = require('node:crypto');
 const { EventEmitter } = require('node:events');
 const fs = require('node:fs');
