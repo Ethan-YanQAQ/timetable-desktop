@@ -3,7 +3,9 @@ import { TASK_REMINDER_OPTIONS_WITHOUT_LONG_LEAD } from '../../planner/dialog-sc
 import { T } from '../../../t.const';
 import { IS_ANDROID_WEB_VIEW } from '../../../util/is-android-web-view';
 import { IS_NATIVE_PLATFORM } from '../../../util/is-native-platform';
-import { IS_ELECTRON } from '../../../app.constants';
+import { SOUND_OPTS } from './sound-form.const';
+import { playSound } from '../../../util/play-sound';
+import type { FormlyFieldConfig } from '@ngx-formly/core';
 
 export const REMINDER_FORM_CFG: ConfigFormSection<ReminderConfig> = {
   title: T.GCF.REMINDER.TITLE,
@@ -50,7 +52,39 @@ export const REMINDER_FORM_CFG: ConfigFormSection<ReminderConfig> = {
         label: T.GCF.REMINDER.IS_FOCUS_WINDOW,
       },
     },
-    ...(IS_ANDROID_WEB_VIEW || IS_ELECTRON
+    ...(!IS_NATIVE_PLATFORM
+      ? [
+          {
+            key: 'alarmSound' as const,
+            type: 'select',
+            templateOptions: {
+              required: true,
+              label: T.GCF.REMINDER.ALARM_SOUND,
+              description: T.GCF.REMINDER.ALARM_SOUND_DESCRIPTION,
+              options: SOUND_OPTS.filter((option) => option.value !== null),
+              change: (field: FormlyFieldConfig) => {
+                const alarmSound = field.model?.alarmSound as string | undefined;
+                if (alarmSound) {
+                  void playSound(alarmSound, 60);
+                }
+              },
+            },
+          },
+          {
+            key: 'alarmDuration' as const,
+            type: 'duration',
+            templateOptions: {
+              required: true,
+              isAllowSeconds: true,
+              label: T.GCF.REMINDER.ALARM_DURATION,
+              description: T.GCF.REMINDER.ALARM_DURATION_DESCRIPTION,
+              min: 5000,
+              max: 600000,
+            },
+          },
+        ]
+      : []),
+    ...(IS_ANDROID_WEB_VIEW
       ? [
           {
             key: 'useAlarmStyleReminders' as const,

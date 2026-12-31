@@ -3120,6 +3120,10 @@
       "LONGER_BREAK_DURATION": "Long break duration"
     },
     "REMINDER": {
+      "ALARM_DURATION": "Reminder ring duration",
+      "ALARM_DURATION_DESCRIPTION": "For example 30s, 1m, or 5m. At least 5 seconds, at most 10 minutes. The ring stops when the duration ends or the reminder is closed.",
+      "ALARM_SOUND": "Reminder sound",
+      "ALARM_SOUND_DESCRIPTION": "Choose the sound that loops when a reminder is shown.",
       "COUNTDOWN_DURATION": "Show banner X before the actual reminder",
       "DEFAULT_TASK_REMIND_OPTION": "Default remind option selected when creating tasks",
       "DISABLE_REMINDERS": "Disable all reminders",
@@ -3130,7 +3134,7 @@
       "NOTIFY_ON_DUE_DATE": "Show notifications for tasks planned for today",
       "TITLE": "Reminders",
       "USE_ALARM_STYLE_REMINDERS": "Use alarm-style reminders",
-      "USE_ALARM_STYLE_REMINDERS_DESCRIPTION": "When enabled, reminders use louder alarm sounds and more intrusive notifications. On desktop, a bell rings until you act on the reminder (at most 10 minutes) and the window comes to the front. On Android, the alarm sound repeats until you act on the reminder (for about 10 minutes at most); change the sound in the app's notification settings under \"Reminders (Alarm)\". Recommended for critical reminders."
+      "USE_ALARM_STYLE_REMINDERS_DESCRIPTION": "When enabled, reminders use louder alarm sounds and more intrusive notifications. On Android, the alarm sound repeats until you act on the reminder (for about 10 minutes at most); change the sound in the app's notification settings under \"Reminders (Alarm)\". Recommended for critical reminders."
     },
     "SCHEDULE": {
       "HELP": "Shows how your planned tasks play out over time. Open it from <a href='#/schedule'>Schedule</a> in the menu.",

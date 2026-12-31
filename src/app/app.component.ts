@@ -104,6 +104,7 @@ import { BoardsService } from './features/boards/boards.service';
 import { DIALOG_AUTO_FOCUS_TYPING } from './util/dialog-auto-focus';
 import {
   fadeOutBootSplash,
+  removeBootSplashImmediately,
   showShellUnderBootSplash,
   whenAnimationsSettle,
 } from './core/startup/boot-splash';
@@ -294,7 +295,15 @@ export class AppComponent implements OnDestroy, AfterViewInit {
           showShellUnderBootSplash(doc);
           return;
         }
-        fadeOutBootSplash(doc);
+        if (this._isWindowsElectron) {
+          // The main process keeps the window hidden until this signal, so the
+          // first frame the user sees is the finished app instead of a splash
+          // that is then replaced by a second, animated reveal.
+          removeBootSplashImmediately(doc);
+          this._informContentReadyOnce();
+        } else {
+          fadeOutBootSplash(doc);
+        }
         if (this.isAppEntrance() && !this._isEntranceEndScheduled) {
           this._isEntranceEndScheduled = true;
           void whenAnimationsSettle(mainContent).then(() => {
@@ -576,8 +585,14 @@ export class AppComponent implements OnDestroy, AfterViewInit {
     initialValue: false,
   });
   /** Cleared when the entrance ends, so rebuilding the shell (focus mode) does not replay it. */
-  readonly isAppEntrance = signal(true);
+  private readonly _isWindowsElectron =
+    IS_ELECTRON && !window.ea.isLinux() && !window.ea.isMacOS();
+  // The Windows production window is hidden until the first rendered frame,
+  // so it can show the finished app directly. Keeping the entrance would only
+  // replay a settle animation after the window appears.
+  readonly isAppEntrance = signal(!this._isWindowsElectron);
   private _isEntranceEndScheduled = false;
+  private _isContentReadySent = false;
   private readonly _mainContent = viewChild<ElementRef<HTMLElement>>('mainContent');
 
   ngAfterViewInit(): void {
@@ -647,6 +662,14 @@ export class AppComponent implements OnDestroy, AfterViewInit {
     if (this._document) {
       saveLaunchFrame(this._document, this._globalThemeService.isDarkTheme());
     }
+  }
+
+  private _informContentReadyOnce(): void {
+    if (this._isContentReadySent) {
+      return;
+    }
+    this._isContentReadySent = true;
+    window.ea.informAboutContentReady();
   }
 
   ngOnDestroy(): void {

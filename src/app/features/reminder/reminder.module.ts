@@ -49,7 +49,11 @@ import { getNewestPossibleDueDate } from '../task-repeat-cfg/store/get-newest-po
 import { getDbDateStr } from '../../util/get-db-date-str';
 import { isRepeatCfgPaused } from '../task-repeat-cfg/is-repeat-cfg-paused.util';
 
-const REMINDER_ALARM_SOUND = 'copper-bell-ding.mp3';
+const REMINDER_ALARM_DEFAULT_SOUND = 'copper-bell-ding.mp3';
+const REMINDER_ALARM_DEFAULT_DURATION_MS = 60 * 1000;
+const REMINDER_ALARM_MIN_DURATION_MS = 5000;
+const REMINDER_ALARM_MAX_DURATION_MS = 10 * 60 * 1000;
+const REMINDER_ALARM_MIN_VOLUME = 60;
 const SNOOZE_10M_MS = 10 * 60 * 1000;
 const SNOOZE_1H_MS = 60 * 60 * 1000;
 // Pre-scheduled reminders for repeatable tasks can fire for a predicted
@@ -166,9 +170,13 @@ export class ReminderModule {
         });
 
         const cfg = this._globalConfigService.cfg();
-        const isAlarm = this._isElectron && !!cfg?.reminder?.useAlarmStyleReminders;
+        const isAlarmStyle = this._isElectron && !!cfg?.reminder?.useAlarmStyleReminders;
+        // Personal fork: an audible alarm is the baseline feedback for a
+        // reminder, not an opt-in style. Native builds use their OS alarm;
+        // desktop and the web/PWA ring in-app until the reminder is handled.
+        const shouldPlayAlarm = !IS_NATIVE_PLATFORM;
 
-        if (this._isElectron && (cfg?.reminder?.isFocusWindow || isAlarm)) {
+        if (this._isElectron && (cfg?.reminder?.isFocusWindow || isAlarmStyle)) {
           this._uiHelperService.focusAppAfterNotification({ isReminder: true });
         }
 
@@ -235,11 +243,22 @@ export class ReminderModule {
               reminders,
             },
           });
-          if (isAlarm) {
+          if (shouldPlayAlarm) {
             // Rings until the dialog closes, however the reminders were handled.
+            // Keep the bell audible even when the general sound volume is low.
+            const configuredDuration = cfg?.reminder?.alarmDuration;
+            const alarmDuration =
+              typeof configuredDuration === 'number' &&
+              Number.isFinite(configuredDuration)
+                ? Math.min(
+                    Math.max(configuredDuration, REMINDER_ALARM_MIN_DURATION_MS),
+                    REMINDER_ALARM_MAX_DURATION_MS,
+                  )
+                : REMINDER_ALARM_DEFAULT_DURATION_MS;
             const alarm = startLoopingAlarm(
-              REMINDER_ALARM_SOUND,
-              cfg?.sound?.volume || 0,
+              cfg?.reminder?.alarmSound || REMINDER_ALARM_DEFAULT_SOUND,
+              Math.max(cfg?.sound?.volume ?? 75, REMINDER_ALARM_MIN_VOLUME),
+              alarmDuration,
             );
             dialogRef.afterClosed().subscribe(() => alarm.then(stopLoopingAlarm));
           }

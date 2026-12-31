@@ -184,6 +184,7 @@ const ea: ElectronAPI = {
   openDevTools: () => _send('OPEN_DEV_TOOLS'),
   showEmojiPanel: () => _send('SHOW_EMOJI_PANEL'),
   informAboutAppReady: () => _send('APP_READY'),
+  informAboutContentReady: () => _send('APP_CONTENT_READY'),
 
   openPath: (path: string) => _send('OPEN_PATH', path),
   openExternalUrl: (url: string) => _send('OPEN_EXTERNAL', url),

@@ -39,6 +39,8 @@ describe('ReminderModule dialog opening', () => {
   let syncDone$: Subject<void>;
   let isFocusWindow: boolean;
   let useAlarmStyleReminders: boolean;
+  let alarmSound: string | null;
+  let alarmDuration: number | undefined;
 
   const reminder = {
     id: 'task-1',
@@ -50,12 +52,15 @@ describe('ReminderModule dialog opening', () => {
     remindersActive$ = new Subject<TaskWithReminderData[]>();
     syncDone$ = new Subject<void>();
     matDialogSpy = jasmine.createSpyObj('MatDialog', ['open'], { openDialogs: [] });
+    matDialogSpy.open.and.returnValue({ afterClosed: () => of(true) } as never);
     uiHelperSpy = jasmine.createSpyObj('UiHelperService', [
       'focusApp',
       'focusAppAfterNotification',
     ]);
     isFocusWindow = false;
     useAlarmStyleReminders = false;
+    alarmSound = 'copper-bell-ding.mp3';
+    alarmDuration = 60 * 1000;
 
     const taskServiceSpy = jasmine.createSpyObj('TaskService', ['currentTaskId']);
     taskServiceSpy.currentTaskId.and.returnValue(null);
@@ -111,7 +116,15 @@ describe('ReminderModule dialog opening', () => {
         {
           provide: GlobalConfigService,
           useValue: {
-            cfg: () => ({ reminder: { isFocusWindow, useAlarmStyleReminders } }),
+            cfg: () => ({
+              reminder: {
+                isFocusWindow,
+                useAlarmStyleReminders,
+                alarmSound,
+                alarmDuration,
+              },
+              sound: { volume: 17 },
+            }),
           },
         },
         {
@@ -226,6 +239,71 @@ describe('ReminderModule dialog opening', () => {
     afterClosed$.next();
     flushMicrotasks();
 
+    expect(sources[0].stop).toHaveBeenCalled();
+    closeAudioContext();
+  }));
+
+  it('rings the alarm until the dialog closes even when alarm-style is off', fakeAsync(() => {
+    useAlarmStyleReminders = false;
+    const afterClosed$ = new Subject<void>();
+    matDialogSpy.open.and.returnValue({ afterClosed: () => afterClosed$ } as never);
+    const sources = mockAudioSources();
+
+    triggerReminder();
+    flushMicrotasks();
+
+    expect(sources[0].loop).toBe(true);
+    expect(sources[0].start).toHaveBeenCalled();
+    expect(uiHelperSpy.focusAppAfterNotification).not.toHaveBeenCalled();
+
+    afterClosed$.next();
+    flushMicrotasks();
+
+    expect(sources[0].stop).toHaveBeenCalled();
+    closeAudioContext();
+  }));
+
+  it('uses the configured reminder sound and duration', fakeAsync(() => {
+    alarmSound = 'done3.mp3';
+    alarmDuration = 5000;
+    matDialogSpy.open.and.returnValue({
+      afterClosed: () => new Subject<boolean>(),
+    } as never);
+    const fetchSpy = spyOn(window, 'fetch').and.resolveTo({
+      ok: true,
+      arrayBuffer: () => Promise.resolve(new ArrayBuffer(8)),
+    } as Response);
+    const sources: jasmine.SpyObj<AudioBufferSourceNode>[] = [];
+    closeAudioContext();
+    spyOn(window as any, 'AudioContext').and.returnValue({
+      state: 'running',
+      destination: {},
+      close: jasmine.createSpy('close'),
+      createBufferSource: () => {
+        const source = jasmine.createSpyObj<AudioBufferSourceNode>('source', [
+          'connect',
+          'disconnect',
+          'start',
+          'stop',
+        ]);
+        sources.push(source);
+        return source;
+      },
+      createGain: () => ({
+        gain: {},
+        connect: () => undefined,
+        disconnect: () => undefined,
+      }),
+      decodeAudioData: () => Promise.resolve({}),
+    });
+
+    triggerReminder();
+    flushMicrotasks();
+
+    expect(fetchSpy).toHaveBeenCalledWith('./assets/snd/done3.mp3');
+    expect(sources[0].loop).toBe(true);
+    expect(sources[0].stop).not.toHaveBeenCalled();
+    tick(5001);
     expect(sources[0].stop).toHaveBeenCalled();
     closeAudioContext();
   }));

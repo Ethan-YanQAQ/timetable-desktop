@@ -167,6 +167,34 @@ describe('looping-alarm', () => {
     }
   });
 
+  it('auto-stops after a caller-supplied duration', async () => {
+    jasmine.clock().install();
+    try {
+      await startLoopingAlarm(SOUND, 100, 5000);
+      const source = createdSources[0];
+
+      jasmine.clock().tick(4999);
+      expect(source.stop).not.toHaveBeenCalled();
+      jasmine.clock().tick(2);
+      expect(source.stop).toHaveBeenCalled();
+    } finally {
+      jasmine.clock().uninstall();
+    }
+  });
+
+  it('never extends the loop past the hard safety ceiling', async () => {
+    jasmine.clock().install();
+    try {
+      await startLoopingAlarm(SOUND, 100, 60 * 60 * 1000);
+      const source = createdSources[0];
+
+      jasmine.clock().tick(600001);
+      expect(source.stop).toHaveBeenCalled();
+    } finally {
+      jasmine.clock().uninstall();
+    }
+  });
+
   it('does not throw when stop is called with no active alarm', () => {
     expect(() => stopLoopingAlarm()).not.toThrow();
   });

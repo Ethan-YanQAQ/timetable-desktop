@@ -3,6 +3,7 @@ import {
   BOOT_SPLASH_ID,
   BOOT_SPLASH_SHELL_SHOWN_CLASS,
   fadeOutBootSplash,
+  removeBootSplashImmediately,
   showShellUnderBootSplash,
 } from './boot-splash';
 import { LS } from '../persistence/storage-keys.const';
@@ -120,5 +121,39 @@ describe('fadeOutBootSplash', () => {
     fadeOutBootSplash();
 
     expect(localStorage.getItem(LS.LAST_BOOT_MS)).toBeNull();
+  });
+});
+
+describe('removeBootSplashImmediately', () => {
+  let savedBootMs: string | null;
+
+  beforeEach(() => {
+    savedBootMs = localStorage.getItem(LS.LAST_BOOT_MS);
+    localStorage.removeItem(LS.LAST_BOOT_MS);
+    spyOn(performance, 'getEntriesByType').and.returnValue([
+      { type: 'navigate' } as PerformanceNavigationTiming,
+    ]);
+  });
+
+  afterEach(() => {
+    if (savedBootMs === null) {
+      localStorage.removeItem(LS.LAST_BOOT_MS);
+    } else {
+      localStorage.setItem(LS.LAST_BOOT_MS, savedBootMs);
+    }
+  });
+
+  it('removes the splash at once without waiting for a transition', () => {
+    const splash = document.createElement('div');
+    splash.id = BOOT_SPLASH_ID;
+    document.body.appendChild(splash);
+
+    removeBootSplashImmediately();
+
+    expect(splash.isConnected).toBeFalse();
+  });
+
+  it('does nothing without a splash', () => {
+    expect(() => removeBootSplashImmediately()).not.toThrow();
   });
 });

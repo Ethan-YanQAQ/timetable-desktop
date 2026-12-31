@@ -251,6 +251,19 @@ export const globalConfigReducer = createReducer<GlobalConfigState>(
         ...DEFAULT_GLOBAL_CONFIG.focusMode,
         ...migrateFocusModeConfig(appDataComplete.globalConfig.focusMode),
       },
+      // Deep-merge so existing installs immediately show and use the new
+      // reminder sound defaults, while keeping every value they already chose.
+      reminder: {
+        ...DEFAULT_GLOBAL_CONFIG.reminder,
+        ...appDataComplete.globalConfig.reminder,
+        alarmSound:
+          appDataComplete.globalConfig.reminder?.alarmSound ||
+          DEFAULT_GLOBAL_CONFIG.reminder.alarmSound,
+        alarmDuration:
+          typeof appDataComplete.globalConfig.reminder?.alarmDuration === 'number'
+            ? appDataComplete.globalConfig.reminder.alarmDuration
+            : DEFAULT_GLOBAL_CONFIG.reminder.alarmDuration,
+      },
       idle: {
         ...DEFAULT_GLOBAL_CONFIG.idle,
         ...appDataComplete.globalConfig.idle,

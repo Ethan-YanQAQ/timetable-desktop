@@ -3110,6 +3110,10 @@
       "LONGER_BREAK_DURATION": "长休息时长"
     },
     "REMINDER": {
+      "ALARM_DURATION": "提醒响铃时长",
+      "ALARM_DURATION_DESCRIPTION": "例如 30s、1m、5m；最短 5 秒，最长 10 分钟。达到时长或关闭提醒后自动停止。",
+      "ALARM_SOUND": "提醒铃声",
+      "ALARM_SOUND_DESCRIPTION": "选择提醒时循环播放的铃声。",
       "COUNTDOWN_DURATION": "在实际提醒前 X 显示横幅",
       "DEFAULT_TASK_REMIND_OPTION": "创建任务时默认选中的提醒方式",
       "DISABLE_REMINDERS": "禁用所有提醒",
@@ -3120,7 +3124,7 @@
       "NOTIFY_ON_DUE_DATE": "为计划在今天的任务显示通知",
       "TITLE": "提醒",
       "USE_ALARM_STYLE_REMINDERS": "使用闹钟式提醒（仅限 Android）",
-      "USE_ALARM_STYLE_REMINDERS_DESCRIPTION": "启用后，提醒将使用更响亮的闹钟声和更显眼的通知样式。在桌面版上，铃声会一直响到你处理提醒为止（最多 10 分钟），并且窗口会移到最前面。在 Android 上，闹钟声只播放一次；可在应用的通知设置中的 \"Reminders (Alarm)\" 下更改。建议用于关键提醒。"
+      "USE_ALARM_STYLE_REMINDERS_DESCRIPTION": "启用后，提醒将使用更响亮的闹钟声和更显眼的通知样式。在 Android 上，闹钟声会重复播放，直到你处理提醒（最长约 10 分钟）；可在应用的通知设置中的 \"Reminders (Alarm)\" 下更改声音。建议用于关键提醒。"
     },
     "SCHEDULE": {
       "HELP": "日程功能应为您快速概览计划任务如何随时间展开。您可以在左侧菜单 <a href='#/schedule'>'日程'</a> 下找到它。",

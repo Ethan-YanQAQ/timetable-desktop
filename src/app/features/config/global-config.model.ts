@@ -308,6 +308,13 @@ export type ReminderConfig = Readonly<{
   // loops while the reminder dialog is open, and the window is focused.
   useAlarmStyleReminders?: boolean;
   /**
+   * Desktop/web: sound looped while a reminder dialog is open. Absent uses
+   * the bell default; the in-app picker only lists the bundled alarm sounds.
+   */
+  alarmSound?: string | null;
+  /** Desktop/web: how long the reminder sound loops before stopping. In ms. */
+  alarmDuration?: number;
+  /**
    * Mobile: one notification per task planned for a day without a time or
    * reminder. Replaces `notifyOnDueDate`: installs from v17.3–v19.x stored its
    * old default `true` without anyone choosing it, and a stored value cannot

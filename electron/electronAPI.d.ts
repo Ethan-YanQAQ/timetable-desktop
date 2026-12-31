@@ -230,6 +230,8 @@ export interface ElectronAPI {
 
   informAboutAppReady(): void;
 
+  informAboutContentReady(): void;
+
   scheduleRegisterBeforeClose(id: string): void;
 
   unscheduleRegisterBeforeClose(id: string): void;

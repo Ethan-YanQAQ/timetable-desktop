@@ -66,11 +66,14 @@ const _teardownNodes = (): void => {
  *
  * @param filePath - Path to the sound file relative to assets/snd
  * @param volume - Volume level from 0 to 100
+ * @param maxDurationMs - How long to loop before stopping automatically. Capped
+ *   at MAX_ALARM_DURATION; an invalid or missing value falls back to the cap.
  * @returns This loop's token; pass it to stopLoopingAlarm() to stop only this loop
  */
 export const startLoopingAlarm = async (
   filePath: string,
   volume: number,
+  maxDurationMs: number = MAX_ALARM_DURATION,
 ): Promise<number> => {
   // Claim a new generation and stop any current/previous loop synchronously,
   // before the first await, so a rapid start → start can never leave an
@@ -102,7 +105,11 @@ export const startLoopingAlarm = async (
     activeGain = gain;
     releaseHold = holdAudioContext();
 
-    capTimeoutId = setTimeout(() => stopLoopingAlarm(myToken), MAX_ALARM_DURATION);
+    const capDuration =
+      Number.isFinite(maxDurationMs) && maxDurationMs > 0
+        ? Math.min(maxDurationMs, MAX_ALARM_DURATION)
+        : MAX_ALARM_DURATION;
+    capTimeoutId = setTimeout(() => stopLoopingAlarm(myToken), capDuration);
   } catch (e) {
     Log.err('Error starting looping alarm:', e);
     stopLoopingAlarm(myToken);

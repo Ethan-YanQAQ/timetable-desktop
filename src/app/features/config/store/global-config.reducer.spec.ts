@@ -81,6 +81,48 @@ describe('GlobalConfigReducer', () => {
       expect('isEnableUserProfiles' in result.appFeatures).toBe(false);
     });
 
+    it('should fill missing reminder sound settings while keeping chosen ones', () => {
+      const oldReminder = { ...initialGlobalConfigState.reminder };
+      delete oldReminder.alarmSound;
+      delete oldReminder.alarmDuration;
+
+      const result = globalConfigReducer(
+        initialGlobalConfigState,
+        loadAllData({
+          appDataComplete: {
+            globalConfig: {
+              ...initialGlobalConfigState,
+              reminder: oldReminder,
+            },
+          } as AppDataComplete,
+        }),
+      );
+
+      expect(result.reminder.alarmSound).toBe(DEFAULT_GLOBAL_CONFIG.reminder.alarmSound);
+      expect(result.reminder.alarmDuration).toBe(
+        DEFAULT_GLOBAL_CONFIG.reminder.alarmDuration,
+      );
+
+      const chosenResult = globalConfigReducer(
+        initialGlobalConfigState,
+        loadAllData({
+          appDataComplete: {
+            globalConfig: {
+              ...initialGlobalConfigState,
+              reminder: {
+                ...initialGlobalConfigState.reminder,
+                alarmSound: 'done3.mp3',
+                alarmDuration: 5000,
+              },
+            },
+          } as AppDataComplete,
+        }),
+      );
+
+      expect(chosenResult.reminder.alarmSound).toBe('done3.mp3');
+      expect(chosenResult.reminder.alarmDuration).toBe(5000);
+    });
+
     it('should fill missing tasks config fields with defaults', () => {
       // Simulate loading config with missing tasks fields (e.g., from older app version)
       const partialTasksConfig = {

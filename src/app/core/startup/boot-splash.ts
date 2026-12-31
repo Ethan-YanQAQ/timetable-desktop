@@ -36,6 +36,19 @@ export const fadeOutBootSplash = (doc: Document = document): void => {
 };
 
 /**
+ * Removes the boot splash without its fade. Used on the Windows desktop boot,
+ * where the window itself stays hidden until the app has rendered.
+ */
+export const removeBootSplashImmediately = (doc: Document = document): void => {
+  const splash = doc.getElementById(BOOT_SPLASH_ID);
+  if (!splash) {
+    return;
+  }
+  splash.remove();
+  saveBootDuration();
+};
+
+/**
  * Remembers how long this start took (ms since navigation start), so the next
  * launch screen can skip its tip when starts are quick (index.html,
  * data-sp-no-tip). In-app reloads (language change, sync recovery) are

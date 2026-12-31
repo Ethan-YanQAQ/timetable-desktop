@@ -63,6 +63,10 @@ import { registerBeforeCloseHandlers } from './before-close-holds';
 // Long enough to outlast a resize or move gesture, so a drag records one
 // sample rather than one per frame.
 const BOUNDS_SAMPLE_DEBOUNCE_MS = 250;
+// Windows keeps the window hidden until the first rendered app frame. If the
+// renderer never signals (crash, broken bundle), show the splash-backed window
+// anyway rather than leaving the app invisible.
+const CONTENT_READY_SHOW_FALLBACK_MS = 5000;
 
 let mainWin: BrowserWindow;
 
@@ -166,6 +170,11 @@ export const createWindow = async ({
   customUrl?: string;
   isStartMinimized?: boolean;
 }): Promise<BrowserWindow> => {
+  // Windows production boot: keep the window hidden until the renderer has
+  // painted the actual app. maximize()/setFullScreen() on a hidden Windows
+  // window show it immediately, which would reveal the boot splash before the
+  // app is ready, so those restores move to showFirstTime().
+  const isDeferredWindowsShow = process.platform === 'win32' && !IS_DEV;
   // make sure the main window isn't already created
   if (mainWin) {
     errorHandlerWithFrontendInform('Main window already exists');
@@ -183,9 +192,10 @@ export const createWindow = async ({
   const mainWindowState = windowStateKeeper({
     defaultWidth: Math.min(1200, workAreaSize.width),
     defaultHeight: Math.min(800, workAreaSize.height),
-    // maximize() shows a hidden window, so a start-minimized launch must not
-    // restore it here. showOrFocus() re-maximizes on first show.
-    maximize: !isStartMinimized,
+    // maximize() shows a hidden window, so a start-minimized or deferred-show
+    // launch must not restore it here. showFirstTime() maximizes after the
+    // window has been shown.
+    maximize: !isStartMinimized && !isDeferredWindowsShow,
     // Our own flag owns full screen, see window-full-screen-state.ts.
     fullScreen: false,
   });
@@ -417,13 +427,18 @@ export const createWindow = async ({
     mainWin.setBounds(restoreBounds);
   }
 
-  if (wasMaximized && !mainWin.isMaximized() && !isStartMinimized) {
+  if (
+    wasMaximized &&
+    !mainWin.isMaximized() &&
+    !isStartMinimized &&
+    !isDeferredWindowsShow
+  ) {
     mainWin.maximize();
   }
 
   // setFullScreen() shows a hidden window too, so a start-minimized launch
   // leaves it to the first show (showOrFocus()) or restore (below).
-  if (wasFullScreen && !isStartMinimized) {
+  if (wasFullScreen && !isStartMinimized && !isDeferredWindowsShow) {
     mainWin.setFullScreen(true);
   }
 
@@ -566,6 +581,17 @@ export const createWindow = async ({
       return;
     }
 
+    if (isDeferredWindowsShow) {
+      // The content is already rendered when the deferred show runs. Restore
+      // the window mode first so it appears directly maximized/full screen
+      // instead of visibly resizing after its first frame.
+      if (wasMaximized && !mainWin.isMaximized()) {
+        mainWin.maximize();
+      }
+      if (wasFullScreen && !mainWin.isFullScreen()) {
+        mainWin.setFullScreen(true);
+      }
+    }
     mainWin.show();
 
     // Workaround for Windows phantom focus bug (electron#20464):
@@ -584,12 +610,41 @@ export const createWindow = async ({
       }
     }, 60);
   };
-  onceReadyToShow(
-    mainWin,
-    showFirstTime,
-    // Electron stores the platform it has picked in this switch
-    app.commandLine.getSwitchValue('ozone-platform') === 'wayland',
-  );
+  // The Windows production build waits for the first rendered app frame. The
+  // window is then shown directly as the finished UI, so the user does not see
+  // the boot splash followed by a second reveal of the app. Other platforms
+  // keep the existing splash-first behavior.
+  if (isDeferredWindowsShow) {
+    let didShow = false;
+    const showFirstTimeOnce = (): void => {
+      if (didShow) {
+        return;
+      }
+      didShow = true;
+      showFirstTime();
+    };
+    const fallbackTimer = setTimeout(() => {
+      ipcMain.removeListener(IPC.APP_CONTENT_READY, onContentReady);
+      showFirstTimeOnce();
+    }, CONTENT_READY_SHOW_FALLBACK_MS);
+    const onContentReady = (): void => {
+      clearTimeout(fallbackTimer);
+      ipcMain.removeListener(IPC.APP_CONTENT_READY, onContentReady);
+      showFirstTimeOnce();
+    };
+    ipcMain.once(IPC.APP_CONTENT_READY, onContentReady);
+    mainWin.once('closed', () => {
+      clearTimeout(fallbackTimer);
+      ipcMain.removeListener(IPC.APP_CONTENT_READY, onContentReady);
+    });
+  } else {
+    onceReadyToShow(
+      mainWin,
+      showFirstTime,
+      // Electron stores the platform it has picked in this switch
+      app.commandLine.getSwitchValue('ozone-platform') === 'wayland',
+    );
+  }
 
   initWinEventListeners(app);
 

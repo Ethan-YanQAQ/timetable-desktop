@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { PlannerComponent } from './planner.component';
 import { PlannerService } from './planner.service';
 import { MockStore, provideMockStore } from '@ngrx/store/testing';
@@ -17,6 +18,8 @@ import { selectAllProjects } from '../project/store/project.selectors';
 import { addProject } from '../project/store/project.actions';
 import { TaskSharedActions } from '../../root-store/meta/task-shared.actions';
 import { WorkContextType } from '../work-context/work-context.model';
+import { TaskArchiveOrchestratorService } from '../tasks/task-archive-orchestrator.service';
+import { DialogViewArchivedTaskComponent } from '../tasks/dialog-view-archived-task/dialog-view-archived-task.component';
 
 describe('PlannerComponent', () => {
   let fixture: ComponentFixture<PlannerComponent>;
@@ -27,6 +30,8 @@ describe('PlannerComponent', () => {
   let days$: BehaviorSubject<PlannerDay[]>;
   let todayDateStr$: BehaviorSubject<string>;
   let mockTaskService: jasmine.SpyObj<TaskService>;
+  let mockArchiveTasks: jasmine.SpyObj<TaskArchiveOrchestratorService>;
+  let mockMatDialog: jasmine.SpyObj<MatDialog>;
 
   const makePlannerDay = (dayDate: string, taskCount: number): PlannerDay => ({
     dayDate,
@@ -74,6 +79,14 @@ describe('PlannerComponent', () => {
       isDone: false,
       created: 100,
     } as Task);
+    mockArchiveTasks = jasmine.createSpyObj('TaskArchiveOrchestratorService', [
+      'getArchivedTasks',
+    ]);
+    mockArchiveTasks.getArchivedTasks.and.resolveTo([]);
+    mockMatDialog = jasmine.createSpyObj('MatDialog', ['open']);
+    mockMatDialog.open.and.returnValue({
+      afterClosed: () => new BehaviorSubject(true),
+    } as any);
 
     await TestBed.configureTestingModule({
       imports: [PlannerComponent],
@@ -83,6 +96,8 @@ describe('PlannerComponent', () => {
         { provide: LayoutService, useValue: mockLayoutService },
         { provide: GlobalTrackingIntervalService, useValue: { todayDateStr$ } },
         { provide: TaskService, useValue: mockTaskService },
+        { provide: TaskArchiveOrchestratorService, useValue: mockArchiveTasks },
+        { provide: MatDialog, useValue: mockMatDialog },
         provideMockStore({
           selectors: [
             {
@@ -122,6 +137,81 @@ describe('PlannerComponent', () => {
 
   it('opens on the current arrangements tab by default', () => {
     expect(component.activeTab()).toBe('now');
+  });
+
+  describe('history shown inside the current arrangements tab', () => {
+    const makeHistoryTask = (
+      id: string,
+      title: string,
+      extra: Partial<Task> = {},
+    ): Task =>
+      ({
+        id,
+        title,
+        isDone: true,
+        doneOn: new Date(2026, 1, 16, 10, 30).getTime(),
+        timeSpent: 0,
+        ...extra,
+      }) as Task;
+
+    it('groups completed tasks by completion day, newest first', () => {
+      const older = new Date(2026, 1, 15, 9, 0).getTime();
+      const newer = new Date(2026, 1, 16, 18, 45).getTime();
+      TestBed.inject(MockStore).overrideSelector(selectAllTasks, [
+        makeHistoryTask('a', '较早日', { doneOn: older }),
+        makeHistoryTask('b', '较新日', { doneOn: newer }),
+        makeHistoryTask('c', '同一天', { doneOn: newer - 1000 }),
+        makeHistoryTask('open', '未完成', { isDone: false, doneOn: undefined }),
+        makeHistoryTask('sub', '子任务', { parentId: 'a' }),
+      ]);
+      TestBed.inject(MockStore).refreshState();
+      fixture.detectChanges();
+
+      expect(component.historyCount()).toBe(3);
+      expect(component.historyGroups().map((g) => g.dateKey)).toEqual([
+        '2026-02-16',
+        '2026-02-15',
+      ]);
+      expect(component.historyGroups()[0].items.map((i) => i.task.id)).toEqual([
+        'b',
+        'c',
+      ]);
+      expect(component.activeTab()).toBe('now');
+    });
+
+    it('includes archived tasks and deduplicates active copies', async () => {
+      const task = makeHistoryTask('archived', '已归档');
+      mockArchiveTasks.getArchivedTasks.and.resolveTo([task]);
+      TestBed.inject(MockStore).overrideSelector(selectAllTasks, [task]);
+      TestBed.inject(MockStore).refreshState();
+      await component.reloadHistory();
+      fixture.detectChanges();
+
+      expect(component.historyCount()).toBe(1);
+      expect(component.historyGroups()[0].items[0].task.id).toBe('archived');
+      expect(component.historyGroups()[0].items[0].meta).toContain('完成 10:30');
+    });
+
+    it('toggles the history section and refreshes archived tasks when opening it', () => {
+      component.isHistoryExpanded.set(false);
+      mockArchiveTasks.getArchivedTasks.calls.reset();
+
+      component.toggleHistory();
+
+      expect(component.isHistoryExpanded()).toBeTrue();
+      expect(mockArchiveTasks.getArchivedTasks).toHaveBeenCalled();
+    });
+
+    it('opens the archived task dialog from a history item', () => {
+      const task = makeHistoryTask('history-task', '历史任务');
+
+      component.openHistoryTask(task);
+
+      expect(mockMatDialog.open).toHaveBeenCalledWith(
+        DialogViewArchivedTaskComponent,
+        jasmine.objectContaining({ data: { task } }),
+      );
+    });
   });
 
   describe('planner cleanup dispatch', () => {

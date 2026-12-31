@@ -29,6 +29,61 @@
 </div>
 
 @if (activeTab() === 'now') {
+  @if (historyCount() > 0) {
+    <section
+      class="ov-history-inline"
+      [class.is-collapsed]="!isHistoryExpanded()"
+    >
+      <button
+        type="button"
+        class="ov-history-toggle"
+        [attr.aria-expanded]="isHistoryExpanded()"
+        aria-controls="ov-history-list"
+        (click)="toggleHistory()"
+      >
+        <mat-icon aria-hidden="true">history</mat-icon>
+        <span class="ov-history-heading">历史事项</span>
+        <span class="ov-history-count">{{ historyCount() }}</span>
+        <mat-icon
+          class="ov-history-toggle-icon"
+          aria-hidden="true"
+          >{{ isHistoryExpanded() ? 'expand_less' : 'expand_more' }}</mat-icon
+        >
+      </button>
+      @if (isHistoryExpanded()) {
+        <div
+          id="ov-history-list"
+          class="ov-history-list"
+        >
+          @for (group of historyGroups(); track group.dateKey) {
+            <section class="ov-history-group">
+              <h2 class="ov-history-day">{{ group.label }}</h2>
+              @for (item of group.items; track item.task.id) {
+                <button
+                  type="button"
+                  class="ov-history-item"
+                  (click)="openHistoryTask(item.task)"
+                >
+                  <span class="ov-history-check">
+                    <mat-icon aria-hidden="true">check</mat-icon>
+                  </span>
+                  <span class="ov-history-content">
+                    <span class="ov-history-title">{{ item.task.title }}</span>
+                    <span class="ov-history-meta">{{ item.meta }}</span>
+                  </span>
+                  <mat-icon
+                    class="ov-history-chevron"
+                    aria-hidden="true"
+                    >chevron_right</mat-icon
+                  >
+                </button>
+              }
+            </section>
+          }
+        </div>
+      }
+    </section>
+  }
   @if (layoutService.isXs()) {
     <planner-calendar-nav
       [visibleDayDate]="planView.visibleDayDate()"
