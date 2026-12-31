@@ -23,7 +23,10 @@ import { GlobalConfigState, GlobalSectionConfig } from '../global-config.model';
 import { MemoizedSelector } from '@ngrx/store';
 import { SyncProviderId } from '../../../op-log/sync-providers/provider.const';
 import { AppDataComplete } from '../../../op-log/model/model-config';
-import { DEFAULT_GLOBAL_CONFIG } from '../default-global-config.const';
+import {
+  DEFAULT_GLOBAL_CONFIG,
+  LEGACY_STOCK_TASK_NOTES_TEMPLATE,
+} from '../default-global-config.const';
 import { LOCAL_ONLY_SYNC_KEYS } from '../local-only-sync-settings.util';
 import { INBOX_PROJECT } from '../../project/project.const';
 
@@ -113,6 +116,36 @@ describe('GlobalConfigReducer', () => {
         DEFAULT_GLOBAL_CONFIG.tasks.isMarkdownFormattingInNotesEnabled,
       );
       expect(result.tasks.notesTemplate).toBe(DEFAULT_GLOBAL_CONFIG.tasks.notesTemplate);
+    });
+
+    it('clears the removed stock notes template but keeps a custom template', () => {
+      const makeIncoming = (notesTemplate: string): GlobalConfigState => ({
+        ...initialGlobalConfigState,
+        tasks: {
+          ...initialGlobalConfigState.tasks,
+          notesTemplate,
+        },
+      });
+
+      const legacyResult = globalConfigReducer(
+        initialGlobalConfigState,
+        loadAllData({
+          appDataComplete: {
+            globalConfig: makeIncoming(LEGACY_STOCK_TASK_NOTES_TEMPLATE),
+          } as AppDataComplete,
+        }),
+      );
+      const customResult = globalConfigReducer(
+        initialGlobalConfigState,
+        loadAllData({
+          appDataComplete: {
+            globalConfig: makeIncoming('My custom notes template'),
+          } as AppDataComplete,
+        }),
+      );
+
+      expect(legacyResult.tasks.notesTemplate).toBe('');
+      expect(customResult.tasks.notesTemplate).toBe('My custom notes template');
     });
 
     it('should fill missing idle config fields with defaults', () => {

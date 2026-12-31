@@ -196,6 +196,20 @@
   background: color-mix(in srgb, var(--c-primary) 6%, transparent);
 }
 
+.tt-day-header.is-past {
+  background: color-mix(in srgb, var(--text-color-muted) 14%, var(--surface-1));
+}
+
+.tt-day-header.is-past .tt-day-weekday,
+.tt-day-header.is-past .tt-day-date {
+  color: var(--text-color-muted);
+}
+
+.tt-day-header.is-past .tt-day-add {
+  color: var(--text-color-muted);
+  opacity: 0.45;
+}
+
 .tt-day-weekday {
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
@@ -375,7 +389,24 @@
   flex: 1 1 auto;
 }
 
+.tt-block-title-line {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tt-block-repeat-icon {
+  flex: 0 0 auto;
+  width: 12px;
+  height: 12px;
+  font-size: 12px;
+  color: var(--text-color-less-intense);
+}
+
 .tt-block-title {
+  flex: 1 1 auto;
+  min-width: 0;
   overflow: hidden;
   color: var(--text-color);
   font-size: var(--font-size-md);
@@ -433,7 +464,7 @@
   position: absolute;
   right: var(--s);
   left: 0;
-  z-index: 2;
+  z-index: 4;
   height: var(--tt-now-line-width);
   border-radius: var(--radius-pill);
   background: linear-gradient(
@@ -454,6 +485,20 @@
   border-radius: var(--radius-pill);
   background: var(--tt-now-color);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--tt-now-color) 16%, transparent);
+}
+
+.tt-past-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: color-mix(in srgb, var(--text-color-muted) 26%, transparent);
+  pointer-events: none;
+  -webkit-backdrop-filter: grayscale(1) saturate(0.15);
+  backdrop-filter: grayscale(1) saturate(0.15);
+}
+
+.tt-past-overlay.is-today {
+  bottom: auto;
 }
 
 .tt-add-backdrop {

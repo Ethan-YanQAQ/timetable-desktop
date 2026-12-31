@@ -10,10 +10,19 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { Store } from '@ngrx/store';
 
 import { DateService } from '../../core/date/date.service';
+import { GlobalTrackingIntervalService } from '../../core/global-tracking-interval/global-tracking-interval.service';
+import { isValidSplitTime } from '../../util/is-valid-split-time';
+import { TaskRepeatCfg } from '../task-repeat-cfg/task-repeat-cfg.model';
+import { DialogEditTaskRepeatCfgComponent } from '../task-repeat-cfg/dialog-edit-task-repeat-cfg/dialog-edit-task-repeat-cfg.component';
+import { isRepeatCfgPaused } from '../task-repeat-cfg/is-repeat-cfg-paused.util';
+import { getNextRepeatOccurrence } from '../task-repeat-cfg/store/get-next-repeat-occurrence.util';
+import { getRepeatDueWithTime } from '../task-repeat-cfg/store/get-repeat-due-with-time.util';
+import { selectAllTaskRepeatCfgs } from '../task-repeat-cfg/store/task-repeat-cfg.selectors';
 import { Task } from '../tasks/task.model';
 import { TaskSchedulingService } from '../tasks/task-scheduling.service';
 import { TaskService } from '../tasks/task.service';
@@ -34,6 +43,7 @@ interface TimetableDay {
   weekday: string;
   dateLabel: string;
   isToday: boolean;
+  isPast: boolean;
 }
 
 interface RawBlock {
@@ -41,6 +51,8 @@ interface RawBlock {
   startMin: number;
   endMin: number;
   timeLabel: string;
+  isRepeating?: boolean;
+  repeatCfg?: TaskRepeatCfg;
 }
 
 interface LaidOutBlock extends RawBlock {
@@ -62,6 +74,9 @@ interface TimetableBlock {
   compact: boolean;
   tiny: boolean;
   narrow: boolean;
+  isRepeating: boolean;
+  repeatCfg?: TaskRepeatCfg;
+  dayKey: string;
 }
 
 interface TimetableDayColumn {
@@ -130,14 +145,19 @@ const taskColor = (taskId: string): string => {
 export class TimetableComponent {
   private readonly _store = inject(Store);
   private readonly _dateService = inject(DateService);
+  private readonly _globalTrackingIntervalService = inject(GlobalTrackingIntervalService);
+  private readonly _matDialog = inject(MatDialog);
   private readonly _taskService = inject(TaskService);
   private readonly _taskSchedulingService = inject(TaskSchedulingService);
   private readonly _destroyRef = inject(DestroyRef);
 
-  private readonly _today = this._dateService.getLogicalTodayDate();
+  private readonly _todayStr = this._globalTrackingIntervalService.todayDateStr;
   private readonly _now = signal(new Date());
   private readonly _tasks = toSignal(this._store.select(selectAllTasks), {
     initialValue: [] as Task[],
+  });
+  private readonly _repeatCfgs = toSignal(this._store.select(selectAllTaskRepeatCfgs), {
+    initialValue: [] as TaskRepeatCfg[],
   });
 
   readonly weekOffset = signal(0);
@@ -193,9 +213,9 @@ export class TimetableComponent {
   });
 
   readonly days = computed<TimetableDay[]>(() => {
-    const today = this._today;
-    const todayKey = this.dateKey(today);
-    const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const todayKey = this._todayStr();
+    const [todayYear, todayMonth, todayDay] = todayKey.split('-').map(Number);
+    const monday = new Date(todayYear, todayMonth - 1, todayDay);
     const daysFromMonday = (monday.getDay() + 6) % 7;
     const weekShiftDays = this.weekOffset() * 7;
     monday.setDate(monday.getDate() - daysFromMonday + weekShiftDays);
@@ -210,6 +230,7 @@ export class TimetableComponent {
         weekday: weekdayFormatter.format(date),
         dateLabel: `${date.getMonth() + 1}/${date.getDate()}`,
         isToday: key === todayKey,
+        isPast: key < todayKey,
       };
     });
   });
@@ -271,14 +292,24 @@ export class TimetableComponent {
     const totalViewMinutes = viewEndMin - viewStartMin;
     const rawByDay = new Map<string, RawBlock[]>();
     const dayKeys = new Set(this.days().map((day) => day.key));
+    const existingRepeatIdsByDay = new Map<string, Set<string>>();
+    const startOfNextDayDiffMs = this._dateService.getStartOfNextDayDiffMs();
 
     for (const task of this._tasks()) {
-      if (task.isDone || typeof task.dueWithTime !== 'number' || !task.dueWithTime) {
+      if (typeof task.dueWithTime !== 'number' || !task.dueWithTime) {
         continue;
       }
       const startDate = new Date(task.dueWithTime);
       const key = this.dateKey(startDate);
       if (!dayKeys.has(key)) {
+        continue;
+      }
+      if (task.repeatCfgId) {
+        const existing = existingRepeatIdsByDay.get(key) ?? new Set<string>();
+        existing.add(task.repeatCfgId);
+        existingRepeatIdsByDay.set(key, existing);
+      }
+      if (task.isDone) {
         continue;
       }
       const durationMs =
@@ -298,11 +329,86 @@ export class TimetableComponent {
       const endDate = new Date(startDate.getTime() + durationMs);
       const timeLabel = `${this.formatTime(startDate)}–${this.formatTime(endDate)}`;
       const list = rawByDay.get(key);
-      const raw: RawBlock = { task, startMin, endMin, timeLabel };
+      const raw: RawBlock = {
+        task,
+        startMin,
+        endMin,
+        timeLabel,
+        isRepeating: !!task.repeatCfgId,
+      };
       if (list) {
         list.push(raw);
       } else {
         rawByDay.set(key, [raw]);
+      }
+    }
+
+    // Repeat rules only produce virtual occurrences until a task instance has
+    // actually been generated. Project them onto every matching visible day and
+    // skip days that already have a real instance for the same repeat config.
+    for (const repeatCfg of this._repeatCfgs()) {
+      if (!repeatCfg.startTime || !isValidSplitTime(repeatCfg.startTime)) {
+        continue;
+      }
+      for (const day of this.days()) {
+        const existingRepeatIds = existingRepeatIdsByDay.get(day.key);
+        if (
+          existingRepeatIds?.has(repeatCfg.id) ||
+          isRepeatCfgPaused(repeatCfg, day.key) ||
+          repeatCfg.deletedInstanceDates?.includes(day.key)
+        ) {
+          continue;
+        }
+        const occurrence = getNextRepeatOccurrence(repeatCfg, day.date, {
+          inclusive: true,
+        });
+        if (!occurrence || this.dateKey(occurrence) !== day.key) {
+          continue;
+        }
+        const startTimestamp = getRepeatDueWithTime(
+          repeatCfg.startTime,
+          day.date.getTime(),
+          startOfNextDayDiffMs,
+        );
+        const startDate = new Date(startTimestamp);
+        const durationMs =
+          repeatCfg.defaultEstimate && repeatCfg.defaultEstimate > 0
+            ? repeatCfg.defaultEstimate
+            : DEFAULT_DURATION_MS;
+        const startHourMinutes = startDate.getHours() * 60;
+        const startMinOfDay = startHourMinutes + startDate.getMinutes();
+        const projectionDurationMinutes = durationMs / 60000;
+        let startMin = startMinOfDay;
+        let endMin = startMinOfDay + projectionDurationMinutes;
+        if (endMin <= viewStartMin || startMin >= viewEndMin) {
+          continue;
+        }
+        startMin = Math.max(startMin, viewStartMin) - viewStartMin;
+        endMin = Math.min(endMin, viewEndMin) - viewStartMin;
+        const endDate = new Date(startTimestamp + durationMs);
+        const timeLabel = `${this.formatTime(startDate)}–${this.formatTime(endDate)}`;
+        const projectionTask = {
+          id: `repeat-projection-${repeatCfg.id}`,
+          title: repeatCfg.title || '重复任务',
+          projectId: repeatCfg.projectId ?? undefined,
+          isDone: false,
+          dueWithTime: startTimestamp,
+          timeEstimate: durationMs,
+        } as Task;
+        const raw: RawBlock = {
+          task: projectionTask,
+          startMin,
+          endMin,
+          timeLabel,
+          isRepeating: true,
+          repeatCfg,
+        };
+        const list = rawByDay.get(day.key);
+        if (list) {
+          list.push(raw);
+        } else {
+          rawByDay.set(day.key, [raw]);
+        }
       }
     }
 
@@ -314,7 +420,10 @@ export class TimetableComponent {
         // shrink on small screens without recomputing positions in TypeScript.
         const top = (block.startMin / totalViewMinutes) * 100;
         const height = (durationMinutes / totalViewMinutes) * 100;
-        const color = taskColor(block.task.id);
+        const colorSeed = block.task.repeatCfgId
+          ? `repeat-projection-${block.task.repeatCfgId}`
+          : block.task.id;
+        const color = taskColor(colorSeed);
         const isTiny = durationMinutes < 20;
         const laneWidth = 100 / block.lanes;
         const laneStart = laneWidth * block.lane;
@@ -342,6 +451,9 @@ export class TimetableComponent {
           compact: durationMinutes < 55,
           tiny: isTiny,
           narrow: block.lanes > 1,
+          isRepeating: block.isRepeating ?? !!block.repeatCfg,
+          repeatCfg: block.repeatCfg,
+          dayKey: day.key,
         };
       }),
     }));
@@ -493,16 +605,25 @@ export class TimetableComponent {
     }
   }
 
-  openTask(task: Task, event?: Event): void {
+  openBlock(block: TimetableBlock, event?: Event): void {
     event?.stopPropagation();
-    this._taskService.setSelectedId(task.id);
+    if (block.repeatCfg) {
+      this._matDialog.open(DialogEditTaskRepeatCfgComponent, {
+        restoreFocus: false,
+        data: {
+          repeatCfg: block.repeatCfg,
+          targetDate: block.dayKey,
+        },
+      });
+      return;
+    }
+    this._taskService.setSelectedId(block.task.id);
   }
 
-  onBlockKeydown(task: Task, event: KeyboardEvent): void {
+  onBlockKeydown(block: TimetableBlock, event: KeyboardEvent): void {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      event.stopPropagation();
-      this._taskService.setSelectedId(task.id);
+      this.openBlock(block, event);
     }
   }
 

@@ -91,6 +91,7 @@
           <div
             class="tt-day-header"
             [class.is-today]="day.isToday"
+            [class.is-past]="day.isPast"
           >
             <span class="tt-day-weekday">{{ day.weekday }}</span>
             <span class="tt-day-date">{{ day.dateLabel }}</span>
@@ -117,6 +118,7 @@
           <div
             class="tt-day-body"
             [class.is-today]="column.day.isToday"
+            [class.is-past-day]="column.day.isPast"
           >
             @for (hour of hours(); track hour) {
               <button
@@ -143,27 +145,48 @@
                 [style.width]="block.width"
                 [style.background]="block.background"
                 [style.border-color]="block.borderColor"
-                [attr.aria-label]="block.task.title + '，' + block.timeLabel"
-                [attr.title]="block.task.title + ' · ' + block.timeLabel"
-                (click)="openTask(block.task, $event)"
-                (keydown)="onBlockKeydown(block.task, $event)"
+                [attr.aria-label]="
+                  (block.isRepeating ? '重复任务：' : '') +
+                  block.task.title +
+                  '，' +
+                  block.timeLabel
+                "
+                [attr.title]="
+                  (block.isRepeating ? '重复任务：' : '') +
+                  block.task.title +
+                  ' · ' +
+                  block.timeLabel
+                "
+                (click)="openBlock(block, $event)"
+                (keydown)="onBlockKeydown(block, $event)"
               >
                 @if (!block.tiny) {
                   <div class="tt-block-main">
-                    <button
-                      type="button"
-                      class="tt-block-done"
-                      [attr.aria-label]="'完成任务：' + block.task.title"
-                      (click)="completeTask(block.task, $event)"
-                    >
-                      <mat-icon>radio_button_unchecked</mat-icon>
-                    </button>
-                    <div class="tt-block-content">
-                      <span
-                        class="tt-block-title"
-                        [style.color]="block.titleColor"
-                        >{{ block.task.title }}</span
+                    @if (!block.repeatCfg) {
+                      <button
+                        type="button"
+                        class="tt-block-done"
+                        [attr.aria-label]="'完成任务：' + block.task.title"
+                        (click)="completeTask(block.task, $event)"
                       >
+                        <mat-icon>radio_button_unchecked</mat-icon>
+                      </button>
+                    }
+                    <div class="tt-block-content">
+                      <span class="tt-block-title-line">
+                        @if (block.isRepeating) {
+                          <mat-icon
+                            class="tt-block-repeat-icon"
+                            aria-hidden="true"
+                            >repeat</mat-icon
+                          >
+                        }
+                        <span
+                          class="tt-block-title"
+                          [style.color]="block.titleColor"
+                          >{{ block.task.title }}</span
+                        >
+                      </span>
                       @if (!block.compact) {
                         <span
                           class="tt-block-time"
@@ -184,6 +207,18 @@
               >
                 <span class="tt-now-dot"></span>
               </div>
+            }
+            @if (column.day.isPast) {
+              <div
+                class="tt-past-overlay"
+                aria-hidden="true"
+              ></div>
+            } @else if (column.day.isToday && nowTopPercent() !== null) {
+              <div
+                class="tt-past-overlay is-today"
+                aria-hidden="true"
+                [style.height.%]="nowTopPercent() ?? 0"
+              ></div>
             }
           </div>
         }

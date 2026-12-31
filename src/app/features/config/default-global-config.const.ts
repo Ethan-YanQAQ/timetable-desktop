@@ -12,7 +12,7 @@ import { DEFAULT_MAX_BACKUP_FILES } from '../../../../electron/shared-with-front
 import { BUNDLED_SYNC_SERVER_BASE_URL } from './bundled-sync-server.util';
 
 const minute = 60 * 1000;
-const defaultTaskNotesTemplate = `**How can I best achieve it now?**
+export const LEGACY_STOCK_TASK_NOTES_TEMPLATE = `**How can I best achieve it now?**
 
 **What do I want?**
 
@@ -48,7 +48,7 @@ export const DEFAULT_GLOBAL_CONFIG: GlobalConfigState = {
     isTrayShowCurrent: true,
     defaultProjectId: INBOX_PROJECT.id,
     isMarkdownFormattingInNotesEnabled: true,
-    notesTemplate: defaultTaskNotesTemplate,
+    notesTemplate: '',
     priorityIconPreset: 'chevrons',
   },
   misc: {

@@ -15,7 +15,10 @@ import {
   SyncConfig,
 } from '../global-config.model';
 import type { KeyboardConfig } from '@sp/keyboard-config';
-import { DEFAULT_GLOBAL_CONFIG } from '../default-global-config.const';
+import {
+  DEFAULT_GLOBAL_CONFIG,
+  LEGACY_STOCK_TASK_NOTES_TEMPLATE,
+} from '../default-global-config.const';
 import {
   getInitialNewInstallSections,
   NewInstallConfigSections,
@@ -195,6 +198,7 @@ export const globalConfigReducer = createReducer<GlobalConfigState>(
     const incomingMiscConfig = stripRemovedUserProfilesSetting(
       appDataComplete.globalConfig.misc ?? {},
     );
+    const incomingTasksConfig = appDataComplete.globalConfig.tasks;
 
     const incomingGlobalConfig = {
       ...DEFAULT_GLOBAL_CONFIG,
@@ -219,7 +223,14 @@ export const globalConfigReducer = createReducer<GlobalConfigState>(
       },
       tasks: {
         ...DEFAULT_GLOBAL_CONFIG.tasks,
-        ...appDataComplete.globalConfig.tasks,
+        ...incomingTasksConfig,
+        // The stock English notes template was removed from the product.
+        // Clear it for existing installs and synced snapshots once; keep any
+        // user-customized template untouched.
+        notesTemplate:
+          incomingTasksConfig?.notesTemplate === LEGACY_STOCK_TASK_NOTES_TEMPLATE
+            ? ''
+            : (incomingTasksConfig?.notesTemplate ?? ''),
         // Legacy configs stored `null`/`''` (the old "None" default) which no longer
         // has a matching dropdown option; coerce to the Inbox default so the select
         // shows a value. Behavior is unchanged — an unset default already routed new
