@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const os = require('node:os');
 const fs = require('node:fs');
+const { canCreateTestSymlinks } = require('./test-symlink-privilege.cjs');
 
 require('ts-node/register/transpile-only');
 
@@ -70,29 +71,36 @@ test('assertPathOutside: rejects a non-string candidate (fail-closed deny)', () 
   assert.throws(() => assertPathOutside(DIR, ['/etc/passwd']), /protected directory/);
 });
 
-test('canonicalizes: a symlink resolving INTO the protected dir is rejected', () => {
-  // Deterministic stand-in for the macOS case-insensitivity bypass — both rely on
-  // the same realpath canonicalization. Lexically `<outside>/sneaky/x` looks
-  // outside, but the symlink resolves into the protected dir.
-  const protectedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-prot-'));
-  const outsideDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-out-'));
-  try {
-    const link = path.join(outsideDir, 'sneaky');
-    fs.symlinkSync(protectedDir, link);
-    assert.throws(
-      () => assertPathOutside(protectedDir, path.join(link, 'simpleSettings')),
-      /protected directory/,
-    );
-    // isPathInsideDir agrees: the symlinked path is "inside" once canonicalized.
-    assert.equal(isPathInsideDir(protectedDir, path.join(link, 'simpleSettings')), true);
-    // A symlink resolving OUTSIDE is still allowed.
-    const linkOut = path.join(protectedDir, 'out');
-    fs.symlinkSync(outsideDir, linkOut);
-    assert.doesNotThrow(() =>
-      assertPathOutside(protectedDir, path.join(linkOut, 'main.json')),
-    );
-  } finally {
-    fs.rmSync(protectedDir, { recursive: true, force: true });
-    fs.rmSync(outsideDir, { recursive: true, force: true });
-  }
-});
+test(
+  'canonicalizes: a symlink resolving INTO the protected dir is rejected',
+  { skip: !canCreateTestSymlinks },
+  () => {
+    // Deterministic stand-in for the macOS case-insensitivity bypass — both rely on
+    // the same realpath canonicalization. Lexically `<outside>/sneaky/x` looks
+    // outside, but the symlink resolves into the protected dir.
+    const protectedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-prot-'));
+    const outsideDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-out-'));
+    try {
+      const link = path.join(outsideDir, 'sneaky');
+      fs.symlinkSync(protectedDir, link);
+      assert.throws(
+        () => assertPathOutside(protectedDir, path.join(link, 'simpleSettings')),
+        /protected directory/,
+      );
+      // isPathInsideDir agrees: the symlinked path is "inside" once canonicalized.
+      assert.equal(
+        isPathInsideDir(protectedDir, path.join(link, 'simpleSettings')),
+        true,
+      );
+      // A symlink resolving OUTSIDE is still allowed.
+      const linkOut = path.join(protectedDir, 'out');
+      fs.symlinkSync(outsideDir, linkOut);
+      assert.doesNotThrow(() =>
+        assertPathOutside(protectedDir, path.join(linkOut, 'main.json')),
+      );
+    } finally {
+      fs.rmSync(protectedDir, { recursive: true, force: true });
+      fs.rmSync(outsideDir, { recursive: true, force: true });
+    }
+  },
+);

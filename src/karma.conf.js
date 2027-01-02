@@ -70,6 +70,9 @@ module.exports = function (config) {
           '--no-default-browser-check',
           '--no-first-run',
           '--disable-default-apps',
+          // Keep date formatting assertions deterministic on non-en locales.
+          '--lang=en-US',
+          '--accept-lang=en-US',
           '--disable-popup-blocking',
           '--disable-translate',
           '--disable-background-timer-throttling',

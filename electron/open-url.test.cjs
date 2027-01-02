@@ -212,9 +212,16 @@ test('openPathOrAllowedUrl opens nothing for disallowed schemes', () => {
 test('openPathOrAllowedUrl sends paths and file: URLs through the openPath guards', () => {
   const { openPathOrAllowedUrl } = loadModule();
   openPathOrAllowedUrl('C:\\Projects\\notes.txt');
-  openPathOrAllowedUrl('file:///home/user/a%20b.txt');
+  openPathOrAllowedUrl(
+    process.platform === 'win32'
+      ? 'file:///C:/Projects/a%20b.txt'
+      : 'file:///home/user/a%20b.txt',
+  );
   openPathOrAllowedUrl('file:///home/user/evil.sh');
-  assert.deepEqual(openPathCalls, ['C:\\Projects\\notes.txt', '/home/user/a b.txt']);
+  assert.deepEqual(openPathCalls, [
+    'C:\\Projects\\notes.txt',
+    process.platform === 'win32' ? 'C:\\Projects\\a b.txt' : '/home/user/a b.txt',
+  ]);
   assert.deepEqual(openExternalCalls, []);
 });
 

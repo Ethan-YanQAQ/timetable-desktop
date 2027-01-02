@@ -4,20 +4,18 @@ const os = require('node:os');
 const path = require('node:path');
 const { promises: fs } = require('node:fs');
 const fsModule = require('node:fs');
+const { canCreateTestSymlinks } = require('./test-symlink-privilege.cjs');
 
 require('ts-node/register/transpile-only');
 
 const { resolveSyncPath } = require(path.resolve(__dirname, 'sync-path-resolver.ts'));
 
-const mkSync = async () => fsModule.realpathSync.native(
-  await fs.mkdtemp(path.join(os.tmpdir(), 'sp-sync-')),
-);
-const mkOutside = async () => fsModule.realpathSync.native(
-  await fs.mkdtemp(path.join(os.tmpdir(), 'sp-out-')),
-);
-const mkUserData = async () => fsModule.realpathSync.native(
-  await fs.mkdtemp(path.join(os.tmpdir(), 'sp-userdata-')),
-);
+const mkSync = async () =>
+  fsModule.realpathSync.native(await fs.mkdtemp(path.join(os.tmpdir(), 'sp-sync-')));
+const mkOutside = async () =>
+  fsModule.realpathSync.native(await fs.mkdtemp(path.join(os.tmpdir(), 'sp-out-')));
+const mkUserData = async () =>
+  fsModule.realpathSync.native(await fs.mkdtemp(path.join(os.tmpdir(), 'sp-userdata-')));
 
 test('resolves a relative file path inside the sync root', async () => {
   const syncDir = await mkSync();
@@ -95,7 +93,10 @@ test('accepts a path that needs normalization but stays inside', async () => {
 test('rejects when syncFolderPath is missing or empty', async () => {
   const userData = await mkUserData();
   try {
-    assert.throws(() => resolveSyncPath(undefined, 'main.json', userData), /Path not allowed/);
+    assert.throws(
+      () => resolveSyncPath(undefined, 'main.json', userData),
+      /Path not allowed/,
+    );
     assert.throws(() => resolveSyncPath('', 'main.json', userData), /Path not allowed/);
   } finally {
     await fs.rm(userData, { recursive: true, force: true });
@@ -132,56 +133,68 @@ test('rejects when syncFolderPath equals or is inside userData', async () => {
   }
 });
 
-test('rejects a leaf that is a symlink (even pointing inside the root)', async () => {
-  const syncDir = await mkSync();
-  const userData = await mkUserData();
-  try {
-    await fs.writeFile(path.join(syncDir, 'real.json'), '{}', 'utf8');
-    await fs.symlink(
-      path.join(syncDir, 'real.json'),
-      path.join(syncDir, 'link.json'),
-      'file',
-    );
-    assert.throws(
-      () => resolveSyncPath(syncDir, 'link.json', userData),
-      /Path not allowed/,
-    );
-  } finally {
-    await fs.rm(syncDir, { recursive: true, force: true });
-    await fs.rm(userData, { recursive: true, force: true });
-  }
-});
+test(
+  'rejects a leaf that is a symlink (even pointing inside the root)',
+  { skip: !canCreateTestSymlinks },
+  async () => {
+    const syncDir = await mkSync();
+    const userData = await mkUserData();
+    try {
+      await fs.writeFile(path.join(syncDir, 'real.json'), '{}', 'utf8');
+      await fs.symlink(
+        path.join(syncDir, 'real.json'),
+        path.join(syncDir, 'link.json'),
+        'file',
+      );
+      assert.throws(
+        () => resolveSyncPath(syncDir, 'link.json', userData),
+        /Path not allowed/,
+      );
+    } finally {
+      await fs.rm(syncDir, { recursive: true, force: true });
+      await fs.rm(userData, { recursive: true, force: true });
+    }
+  },
+);
 
-test('rejects writing under a directory symlink that escapes the root', async () => {
-  const syncDir = await mkSync();
-  const outsideDir = await mkOutside();
-  const userData = await mkUserData();
-  try {
-    await fs.symlink(outsideDir, path.join(syncDir, 'escape'), 'dir');
-    assert.throws(
-      () => resolveSyncPath(syncDir, 'escape/new.json', userData),
-      /Path not allowed/,
-    );
-  } finally {
-    await fs.rm(syncDir, { recursive: true, force: true });
-    await fs.rm(outsideDir, { recursive: true, force: true });
-    await fs.rm(userData, { recursive: true, force: true });
-  }
-});
+test(
+  'rejects writing under a directory symlink that escapes the root',
+  { skip: !canCreateTestSymlinks },
+  async () => {
+    const syncDir = await mkSync();
+    const outsideDir = await mkOutside();
+    const userData = await mkUserData();
+    try {
+      await fs.symlink(outsideDir, path.join(syncDir, 'escape'), 'dir');
+      assert.throws(
+        () => resolveSyncPath(syncDir, 'escape/new.json', userData),
+        /Path not allowed/,
+      );
+    } finally {
+      await fs.rm(syncDir, { recursive: true, force: true });
+      await fs.rm(outsideDir, { recursive: true, force: true });
+      await fs.rm(userData, { recursive: true, force: true });
+    }
+  },
+);
 
-test('allows writing under a directory symlink that stays inside the root', async () => {
-  const syncDir = await mkSync();
-  const userData = await mkUserData();
-  try {
-    await fs.mkdir(path.join(syncDir, 'real-sub'));
-    await fs.symlink(path.join(syncDir, 'real-sub'), path.join(syncDir, 'sub'), 'dir');
-    const r = resolveSyncPath(syncDir, 'sub/new.json', userData);
-    assert.equal(r.absolutePath, path.join(syncDir, 'sub', 'new.json'));
-  } finally {
-    await fs.rm(syncDir, { recursive: true, force: true });
-    await fs.rm(userData, { recursive: true, force: true });
-  }
-});
+test(
+  'allows writing under a directory symlink that stays inside the root',
+  { skip: !canCreateTestSymlinks },
+  async () => {
+    const syncDir = await mkSync();
+    const userData = await mkUserData();
+    try {
+      await fs.mkdir(path.join(syncDir, 'real-sub'));
+      await fs.symlink(path.join(syncDir, 'real-sub'), path.join(syncDir, 'sub'), 'dir');
+      const r = resolveSyncPath(syncDir, 'sub/new.json', userData);
+      assert.equal(r.absolutePath, path.join(syncDir, 'sub', 'new.json'));
+    } finally {
+      await fs.rm(syncDir, { recursive: true, force: true });
+      await fs.rm(userData, { recursive: true, force: true });
+    }
+  },
+);
 
 test('rejects when leaf lstat fails with non-ENOENT (EACCES etc. fail closed)', async () => {
   // Hard to portably trigger EACCES on lstat for a leaf — emulate by
@@ -239,10 +252,19 @@ test('rejects non-string inputs (fail-closed)', async () => {
   const syncDir = await mkSync();
   const userData = await mkUserData();
   try {
-    assert.throws(() => resolveSyncPath(syncDir, undefined, userData), /Path not allowed/);
+    assert.throws(
+      () => resolveSyncPath(syncDir, undefined, userData),
+      /Path not allowed/,
+    );
     assert.throws(() => resolveSyncPath(syncDir, 42, userData), /Path not allowed/);
-    assert.throws(() => resolveSyncPath(syncDir, ['main.json'], userData), /Path not allowed/);
-    assert.throws(() => resolveSyncPath(syncDir, 'main.json', undefined), /Path not allowed/);
+    assert.throws(
+      () => resolveSyncPath(syncDir, ['main.json'], userData),
+      /Path not allowed/,
+    );
+    assert.throws(
+      () => resolveSyncPath(syncDir, 'main.json', undefined),
+      /Path not allowed/,
+    );
   } finally {
     await fs.rm(syncDir, { recursive: true, force: true });
     await fs.rm(userData, { recursive: true, force: true });
@@ -268,27 +290,31 @@ test('error never includes the offending path', async () => {
   }
 });
 
-test('canonicalizes the root each call (folder moved between launches)', async () => {
-  // The function reads realpath every call rather than trusting a cached
-  // canonicalization, so a moved/relinked folder is caught immediately.
-  const userData = await mkUserData();
-  const original = await mkSync();
-  const replacement = await mkOutside();
-  try {
-    // Sanity: original works.
-    const a = resolveSyncPath(original, 'a.json', userData);
-    assert.equal(a.absolutePath, path.join(original, 'a.json'));
+test(
+  'canonicalizes the root each call (folder moved between launches)',
+  { skip: !canCreateTestSymlinks },
+  async () => {
+    // The function reads realpath every call rather than trusting a cached
+    // canonicalization, so a moved/relinked folder is caught immediately.
+    const userData = await mkUserData();
+    const original = await mkSync();
+    const replacement = await mkOutside();
+    try {
+      // Sanity: original works.
+      const a = resolveSyncPath(original, 'a.json', userData);
+      assert.equal(a.absolutePath, path.join(original, 'a.json'));
 
-    // Swap original to be a symlink to replacement.
-    await fs.rm(original, { recursive: true, force: true });
-    await fs.symlink(replacement, original, 'dir');
+      // Swap original to be a symlink to replacement.
+      await fs.rm(original, { recursive: true, force: true });
+      await fs.symlink(replacement, original, 'dir');
 
-    const b = resolveSyncPath(original, 'a.json', userData);
-    assert.equal(b.root, replacement); // canonical now points elsewhere
-    assert.equal(b.absolutePath, path.join(replacement, 'a.json'));
-  } finally {
-    await fs.rm(original, { recursive: true, force: true }).catch(() => {});
-    await fs.rm(replacement, { recursive: true, force: true });
-    await fs.rm(userData, { recursive: true, force: true });
-  }
-});
+      const b = resolveSyncPath(original, 'a.json', userData);
+      assert.equal(b.root, replacement); // canonical now points elsewhere
+      assert.equal(b.absolutePath, path.join(replacement, 'a.json'));
+    } finally {
+      await fs.rm(original, { recursive: true, force: true }).catch(() => {});
+      await fs.rm(replacement, { recursive: true, force: true });
+      await fs.rm(userData, { recursive: true, force: true });
+    }
+  },
+);

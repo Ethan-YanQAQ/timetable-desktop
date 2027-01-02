@@ -369,44 +369,48 @@ test('synced settings never change the login item (#5572)', async () => {
   assert.deepEqual(loginItemCalls, []);
 });
 
-test('Linux native autostart uses XDG config and the packaged launcher (#5572)', async () => {
-  nextDistChannel = 'linux-native';
-  Object.defineProperty(process, 'platform', { value: 'linux' });
-  const binDir = path.join(tempHome, 'Super Productivity');
-  fs.mkdirSync(binDir);
-  Object.defineProperty(process, 'execPath', {
-    value: path.join(binDir, 'superproductivity-bin'),
-  });
-  const wrapper = path.join(binDir, 'superproductivity');
-  fs.writeFileSync(wrapper, '');
-  const entryPath = path.join(
-    process.env.XDG_CONFIG_HOME,
-    'autostart',
-    'superproductivity.desktop',
-  );
-  const { initAppControlIpc } = loadAppControlModule();
-  initAppControlIpc();
-  const get = ipcHandlers.get('GET_OPEN_AT_LOGIN');
-  const set = ipcHandlers.get('SET_OPEN_AT_LOGIN');
+test(
+  'Linux native autostart uses XDG config and the packaged launcher (#5572)',
+  { skip: process.platform === 'win32' },
+  async () => {
+    nextDistChannel = 'linux-native';
+    Object.defineProperty(process, 'platform', { value: 'linux' });
+    const binDir = path.join(tempHome, 'Super Productivity');
+    fs.mkdirSync(binDir);
+    Object.defineProperty(process, 'execPath', {
+      value: path.join(binDir, 'superproductivity-bin'),
+    });
+    const wrapper = path.join(binDir, 'superproductivity');
+    fs.writeFileSync(wrapper, '');
+    const entryPath = path.join(
+      process.env.XDG_CONFIG_HOME,
+      'autostart',
+      'superproductivity.desktop',
+    );
+    const { initAppControlIpc } = loadAppControlModule();
+    initAppControlIpc();
+    const get = ipcHandlers.get('GET_OPEN_AT_LOGIN');
+    const set = ipcHandlers.get('SET_OPEN_AT_LOGIN');
 
-  assert.equal(await get({}), false);
-  assert.equal(await set({}, true), true);
-  assert.equal(
-    fs.readFileSync(entryPath, 'utf8'),
-    `[Desktop Entry]\nType=Application\nName=Super Productivity\nExec="${wrapper}"\nTerminal=false\n`,
-  );
-  for (const disabled of [
-    'Hidden=true',
-    ' Hidden = true ',
-    'X-GNOME-Autostart-enabled = false',
-  ]) {
-    fs.writeFileSync(entryPath, `[Desktop Entry]\n${disabled}\n`);
     assert.equal(await get({}), false);
-  }
-  assert.equal(await set({}, false), false);
-  assert.equal(fs.existsSync(entryPath), false);
-  assert.deepEqual(loginItemCalls, []);
-});
+    assert.equal(await set({}, true), true);
+    assert.equal(
+      fs.readFileSync(entryPath, 'utf8'),
+      `[Desktop Entry]\nType=Application\nName=Super Productivity\nExec="${wrapper}"\nTerminal=false\n`,
+    );
+    for (const disabled of [
+      'Hidden=true',
+      ' Hidden = true ',
+      'X-GNOME-Autostart-enabled = false',
+    ]) {
+      fs.writeFileSync(entryPath, `[Desktop Entry]\n${disabled}\n`);
+      assert.equal(await get({}), false);
+    }
+    assert.equal(await set({}, false), false);
+    assert.equal(fs.existsSync(entryPath), false);
+    assert.deepEqual(loginItemCalls, []);
+  },
+);
 
 test('AppImage autostart uses the persistent image and falls back to ~/.config (#5572)', async () => {
   nextDistChannel = 'linux-appimage';

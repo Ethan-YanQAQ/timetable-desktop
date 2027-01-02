@@ -10,6 +10,7 @@ const path = require('node:path');
 const os = require('node:os');
 const fs = require('node:fs');
 const Module = require('node:module');
+const { canCreateTestSymlinks } = require('./test-symlink-privilege.cjs');
 
 require('ts-node/register/transpile-only');
 
@@ -123,15 +124,19 @@ test('CLIPBOARD_COPY_IMAGE_FILE refuses a UNC source without touching it', async
   assert.equal(copiedFiles().length, 0);
 });
 
-test('CLIPBOARD_COPY_IMAGE_FILE refuses an image-named symlink to a secret', async () => {
-  const secret = path.join(externalDir, 'secret.txt');
-  fs.writeFileSync(secret, 'topsecret');
-  const link = path.join(externalDir, 'innocent.png');
-  fs.symlinkSync(secret, link);
+test(
+  'CLIPBOARD_COPY_IMAGE_FILE refuses an image-named symlink to a secret',
+  { skip: !canCreateTestSymlinks },
+  async () => {
+    const secret = path.join(externalDir, 'secret.txt');
+    fs.writeFileSync(secret, 'topsecret');
+    const link = path.join(externalDir, 'innocent.png');
+    fs.symlinkSync(secret, link);
 
-  assert.equal(await copy(link), null);
-  assert.equal(copiedFiles().length, 0);
-});
+    assert.equal(await copy(link), null);
+    assert.equal(copiedFiles().length, 0);
+  },
+);
 
 test('CLIPBOARD_COPY_IMAGE_FILE refuses a source inside userData', async () => {
   const bgDir = path.join(userDataDir, 'bg-images');
